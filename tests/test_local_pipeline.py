@@ -17,7 +17,7 @@ D2 -- scripts/eval_local.py existed but was referenced by neither README.md nor
 
 D3 -- run_generation.py records a `truncated` flag and `truncation_signals` in
      metadata.json and prepends a `# ODPGEN-TRUNCATED` banner to the ontology,
-     and 127 of the 420 recorded responses carry a truncation signal.  Nothing
+     and 160 of the 420 recorded responses carry a truncation signal.  Nothing
      downstream read any of it, so a generation that was cut off mid-axiom was
      scored as though the model had chosen to stop there.  The evaluation must
      now carry the verdict into every per-artefact record and every aggregate --
@@ -454,11 +454,14 @@ def test_unknown_truncation_is_counted_separately(be, tmp_path, no_network):
 @pytest.mark.skipif(not (REPO_ROOT / "outputs").is_dir(),
                     reason="outputs/ not present")
 def test_real_corpus_truncation_verdict_is_reachable(be):
-    """The recorded corpus: 420 artefacts, 127 of them carrying a signal.
+    """The recorded corpus: 420 artefacts, 160 of them carrying a signal.
 
-    Was 160 until 2026-09-23, when the 33 truncated gpt-5.4 cells were
-    regenerated at a 16384-token budget and came back complete.
-    160 - 33 = 127; the arithmetic is the check that nothing else moved.
+    NOTE (2026-12-23): 160 again, as in the paper (Table 4, "160 of the 420
+    outputs"). From 2026-09-23 the expected value was 127: the 33 truncated
+    gpt-5.4 cells had been regenerated at a 16384-token budget and came back
+    complete (160 - 33 = 127). Release v1.0-tgdk restored the original
+    gpt-5.4 outputs that the paper evaluates; the reruns are in
+    outputs_gpt54_reruns_16k/, which this test does not read.
 
     This is the number D3 quotes.  If reading the corpus yields 0 truncated,
     the flag is being ignored again.
@@ -470,8 +473,8 @@ def test_real_corpus_truncation_verdict_is_reachable(be):
         verdict = be.read_truncation(p)
         if verdict["truncated"]:
             n_trunc += 1
-    assert n_trunc == 127, (
-        f"expected 127 truncated artefacts in the recorded corpus, got {n_trunc}"
+    assert n_trunc == 160, (
+        f"expected 160 truncated artefacts in the recorded corpus, got {n_trunc}"
     )
 
 

@@ -16,7 +16,7 @@ Notes:
 
 - An output counts as parsed only if it loads as a non-empty RDF graph. The OOPS! score is `max(0, 1 - (important + 2 * critical) / 10)`, averaged over the scanned outputs; the structural score is `0.5 * consistency + 0.5 * OOPS!`.
 - The CSVs keep four decimals. The paper rounds exact halves up (0.9125 → 0.913). `structural_table.py` prints with Python's `round()`, which gives 0.912 because 0.9125 is stored as slightly less in binary, so six WOP 2026 cells of Table 11 appear 0.001 lower in its printout. Rounded half up, the CSVs match all 50 cells of Table 11.
-- The `n_truncated` column counts records flagged `truncated: true` by the generation script. It is not the "Cut" column of Table 4, which counts the raw responses in which the cut-off detector of `scripts/run_generation.py` finds a cut-off Turtle block.
+- The `n_truncated` column counts records flagged `truncated: true` by the generation script. It is not the "Cut" column of Table 4, which counts the raw responses in which the cut-off detector of `scripts/run_generation.py` finds a cut-off Turtle block; `python3 scripts/cutoff_counts.py` prints that column.
 - In the functional score, an unparseable output gets a manual score of 0 (the rule the paper adopts). The CQ verification rates are the shares of CQs that GPT-4o-mini labelled Yes. The four rates are in `scripts/functional_score.py`; the per-CQ labels are not in this repository.
 
 ## Files kept for provenance, not used for the paper's tables

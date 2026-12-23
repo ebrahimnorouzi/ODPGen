@@ -7,8 +7,8 @@ Table numbers refer to the TGDK article (release `v1.0-tgdk`). The WOP 2026 data
 | Path | Content |
 |---|---|
 | `gpt-4o/single/<model>/<config>/<item>.json` and `.raw.txt` | One record per judged output: the scores of GPT-4o (1–10) and its raw reply. GPT-5.4 is not judged, because it comes from the same provider as the judge. |
-| `gpt-4o/single_summary.csv` | The 325 records in one table (65 judged outputs for each of the five other LLMs). Source of Tables 6 and 7. |
-| `gpt-4o/aggregated/` | `by_model.csv`, `by_config.csv`, `by_scenario.csv` and `judge_report.md`, written by `python -m eval_judge.aggregate_results`. |
+| `gpt-4o/single_summary.csv` | The 325 records in one table (65 judged outputs for each of the five other LLMs). Source of Tables 6 and 7, which `python3 scripts/judge_tables.py` prints. |
+| `gpt-4o/aggregated/` | `by_model.csv`, `by_config.csv`, `by_scenario.csv` and `judge_report.md`, written by `python -m eval_judge.aggregate_results`. They include BLOOMZ-7B1 and round binary floats, so they differ from Tables 6 and 7 in places. |
 
 ## Not used in the paper
 

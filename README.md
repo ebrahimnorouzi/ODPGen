@@ -14,6 +14,7 @@ This release fixes the state of the repository that the article describes. Compa
 
 - **GPT-5.4 outputs.** `outputs/gpt-5.4/` holds the original generations again (March 2026, 1,024-token cap), the outputs the article evaluates. The 33 reruns with a 16,384-token cap (September 2026), which had replaced some of them, are kept in `outputs_gpt54_reruns_16k/` and are not used in the article; its README explains the difference.
 - **Score tables.** `eval/` gains CSVs that reproduce Tables 4, 5 and 11 of the article. `eval/README.md` says which files reproduce the article and which are older files kept for provenance. `eval_judge_results/README.md` does the same for the judge results.
+- **Scripts for the other tables.** `scripts/judge_tables.py` prints Tables 6 and 7, `scripts/cutoff_counts.py` the "Cut" column of Table 4, and `odp-platform-results/analyze_user_eval.py --external-only` the numbers of Tables 8 (column "α, external"), 9, 10 and 12.
 - **ODP-author responses.** The three `odp-platform-results/author_*-responses.csv` files are removed, so the analyses that need them (the ODP authors' own results and the sensitivity analysis that adds their six extra ratings) can no longer be rerun from the release.
 
 ---
@@ -37,10 +38,12 @@ ODPGen/
 │   ├── download_ground_truth.py          # one-shot reference-ontology fetcher
 │   ├── structural_table.py               # structural scores per LLM / configuration (Tables 4, 11)
 │   ├── functional_score.py               # functional scores (Table 5)
+│   ├── judge_tables.py                   # judge scores per LLM / configuration (Tables 6, 7)
+│   ├── cutoff_counts.py                  # cut-off responses per LLM ("Cut" column of Table 4)
 │   ├── aggregate_eval.py                 # writes eval/odp_eval_*.csv (older score; see eval/README.md)
 │   ├── eval_local.py                     # offline evaluation of the local tree
 │   ├── evaluate_outputs.py               # legacy structural + functional driver
-│   ├── odp_structural.py                 # structural metrics
+│   ├── odp_structural.py                 # offline connectivity measure, not the article's structural score (see Tests)
 │   ├── recover_outputs.py                # repairs truncated/broken generations
 │   ├── audit_artifacts.py, audit_cqs.py  # corpus and CQ audits
 │   ├── render_prompt.py, curate_odp_window.py
@@ -52,7 +55,7 @@ ODPGen/
 ├── eval/                                 # aggregate scores (see eval/README.md)
 ├── eval_results/odp_eval/                # per-artefact records (+ manual evaluation)
 ├── eval_local/, eval_local_post/         # scripts/eval_local.py output (before/after recovery)
-├── eval_connectivity/                    # class/property connectivity per output
+├── eval_connectivity/                    # odp_structural.py report per output (see Tests)
 ├── results/{model}/{config}/             # legacy per-instance evaluation JSON
 ├── eval_judge/                           # LLM-as-a-Judge pipeline
 ├── eval_judge_results/                   # judge outputs, core dataset (see its README.md)
@@ -60,7 +63,7 @@ ODPGen/
 │                                         # WOP 2026 dataset: ODPs, structural records, judge, tables
 ├── odp-platform-results/                 # user evaluation: pseudonymised exports + analysis
 │   ├── expert-evaluation-responses.csv, us-responses.csv, students-responses.csv
-│   ├── analyze_user_eval.py              # Likert, Wilcoxon, Krippendorff's α, per item
+│   ├── analyze_user_eval.py              # Likert, Wilcoxon, Krippendorff's α, per item (--external-only: Tables 8–10, 12)
 │   ├── analyze_author_eval.py            # ODP-author assessment (needs the unreleased author files)
 │   ├── analyze_students_eval.py          # student report (supplementary/)
 │   ├── theme_analysis.py                 # thematic tagging of free-text comments
@@ -82,18 +85,18 @@ Table and section numbers refer to the article as submitted (release `v1.0-tgdk`
 | Paper | Source in this repository | How to regenerate |
 | --- | --- | --- |
 | Table 1 (datasets) | `data/odp.csv`, `data/scenarios/pattern_scenarios.json`, `data/scenarios/pattern_scenarios_wop2026.json` | — |
-| Table 4 (structural evaluation, both datasets) | records in `eval_results/odp_eval/` and `eval_results_wop2026/odp_eval/`; tables in `eval/structural_core_by_model.csv` and `eval_wop2026/structural_by_model.csv` | `python3 scripts/structural_table.py --in eval_results/odp_eval` (and `--in eval_results_wop2026/odp_eval`) |
+| Table 4 (structural evaluation, both datasets) | records in `eval_results/odp_eval/` and `eval_results_wop2026/odp_eval/`; tables in `eval/structural_core_by_model.csv` and `eval_wop2026/structural_by_model.csv`; for the Cut column the raw responses in `outputs/` and `outputs_wop2026/` | `python3 scripts/structural_table.py --in eval_results/odp_eval` (and `--in eval_results_wop2026/odp_eval`); the Cut column: `python3 scripts/cutoff_counts.py` |
 | Table 11 (Appendix B, structural evaluation by configuration) | `eval/structural_core_by_config.csv`, `eval_wop2026/structural_by_config.csv` | the same, with `--by-config` |
 | Table 5 (functional evaluation) | `eval/functional_scores_paper.csv`; superfluous-element annotations in `eval/functional_eval_detail.csv` (from `eval_results/odp_eval/bigscience_bloomz-7b1/manualeval.csv`) | `python3 scripts/functional_score.py --paper` |
-| Tables 6–7 (LLM-as-a-judge evaluation) | `eval_judge_results/gpt-4o/single_summary.csv`, `eval_judge_results_wop2026/gpt-4o/single_summary.csv` | `python -m eval_judge.aggregate_results` writes means and SDs per LLM and per configuration over all five judged LLMs. Table 6 shows its rows without BLOOMZ-7B1, rounded half up; Table 7 averages over the four LLMs without BLOOMZ-7B1, so it differs from `by_config.csv` |
-| Tables 8–10 and 12 (user-based evaluation: 19 external experts) | `odp-platform-results/expert-evaluation-responses.csv`; for Table 10 also the judge scores above | computed from these 76 assessments alone; `odp-platform-results/analyze_user_eval.py` applies the same statistics to a larger pool (see step 5) |
+| Tables 6–7 (LLM-as-a-judge evaluation) | `eval_judge_results/gpt-4o/single_summary.csv`, `eval_judge_results_wop2026/gpt-4o/single_summary.csv` | `python3 scripts/judge_tables.py` (`--csv DIR` also writes both tables as CSV). `python -m eval_judge.aggregate_results` writes `aggregated/by_model.csv` and `by_config.csv`, which include BLOOMZ-7B1 and round binary floats, so they differ from Tables 6–7 in places |
+| Tables 8–10 and 12 (user-based evaluation: 19 external experts; students in Table 10) | `odp-platform-results/expert-evaluation-responses.csv`; for Table 10 also the judge scores above and `students-responses.csv` | `python3 odp-platform-results/analyze_user_eval.py --external-only` prints them and writes the tables with the suffix `_external`; without the flag, the script pools more evaluators (see step 5) |
 | Student results | `odp-platform-results/students-responses.csv`, `supplementary/student_odp_platform.pdf` | `python3 odp-platform-results/analyze_students_eval.py` |
 | Recurring issues in comments (Discussion) | `odp-platform-results/expert-evaluation-responses.csv`, `students-responses.csv` | `python3 odp-platform-results/theme_analysis.py` (its lexicon; the article counts the comments of the external experts and students only) |
 | Generated ODPs and prompts | `outputs/`, `outputs_wop2026/`, `prompts/` | `scripts/run_generation.py` |
 
 Two analyses use files that are not released and cannot be rerun from this repository: the ODP authors' own results and the sensitivity analysis that adds their six extra ratings (column "α, all 134" of Table 8). The per-CQ GPT-4o-mini labels behind the CQ verification rates of Table 5 are not in the repository either; `scripts/functional_score.py` contains the four rates.
 
-**Structural scores.** `scripts/structural_table.py` computes the structural score from the per-output records: an output counts as parsed only if it loads as a non-empty RDF graph; the consistency score is the share of all outputs that parse and pass the OWL-RL check; the OOPS! score of an output is `max(0, 1 − (important + 2 · critical) / 10)`, averaged over the scanned outputs; the structural score is `0.5 · consistency + 0.5 · OOPS!`. Every output that parses also passes the OWL-RL check, so the parse and consistency rates coincide. The script reproduces the Parse, OOPS! and Struct. columns of Table 4 and every cell of Table 11 (the paper rounds exact halves up, so six cells that the script prints as, e.g., 0.912 read 0.913 in the paper). The "Cut" column of Table 4 counts the raw responses in which the cut-off detector of `scripts/run_generation.py` (`truncation_signals`) finds an unclosed code block or a dropped incomplete final statement. `eval_results_gpt54_released/` scores the GPT-5.4 outputs as the repository held them before this release (37 originals and the 33 reruns); the article does not use it. `scripts/aggregate_eval.py` writes a different OOPS! score, `1 / (1 + important + 2 · critical)`, which the article does not use.
+**Structural scores.** `scripts/structural_table.py` computes the structural score from the per-output records: an output counts as parsed only if it loads as a non-empty RDF graph; the consistency score is the share of all outputs that parse and pass the OWL-RL check; the OOPS! score of an output is `max(0, 1 − (important + 2 · critical) / 10)`, averaged over the scanned outputs; the structural score is `0.5 · consistency + 0.5 · OOPS!`. Every output that parses also passes the OWL-RL check, so the parse and consistency rates coincide. The script reproduces the Parse, OOPS! and Struct. columns of Table 4 and every cell of Table 11 (the paper rounds exact halves up, so six cells that the script prints as, e.g., 0.912 read 0.913 in the paper). The "Cut" column of Table 4 counts the raw responses in which the cut-off detector of `scripts/run_generation.py` (`truncation_signals`) finds an unclosed code block or a dropped incomplete final statement; `python3 scripts/cutoff_counts.py` prints these counts per LLM for both datasets (`--by-config`: per configuration). `eval_results_gpt54_released/` scores the GPT-5.4 outputs as the repository held them before this release (37 originals and the 33 reruns); the article does not use it. `scripts/aggregate_eval.py` writes a different OOPS! score, `1 / (1 + important + 2 · critical)`, which the article does not use.
 
 **Functional scores.** `scripts/functional_score.py` implements the formula of the article: superfluous penalty `1.0 · numbnoscen + 0.3 · (numb − numbnoscen)`, manual score `1 / (1 + 0.5 · penalty)`, or 0 for an output that does not parse; functional score `0.5 · mean manual score + 0.5 · CQ verification rate`, where the rate is the share of CQs that `gpt-4o-mini` labelled Yes. `--paper` prints Table 5 and `--paper-csv` writes it. `--compare --no-unparseable-rule` checks the older `eval/functional_eval_*.csv` files, whose `cq_pass_rate` column comes from an offline SPARQL check, not from the CQ verification of the article.
 
@@ -258,6 +261,9 @@ python -m eval_judge.run_evaluation --mode single
 python -m eval_judge.run_evaluation --mode pairwise \
     --model-a gpt-5.4 --model-b gemini-3.1-pro-preview
 python -m eval_judge.aggregate_results
+
+# Tables 6 and 7 of the article, from the single-mode results of both datasets
+python3 scripts/judge_tables.py
 ```
 
 Outputs land in `eval_judge_results/`.
@@ -276,9 +282,9 @@ The ODP authors' files (their own ODP plus one further item) are not released, b
 
 Evaluators are identified only by a pseudonymous platform token (`evaluator_token`, `session_id`); the files contain no names or e-mail addresses. Free-text answers are kept verbatim.
 
-The article's user-based results (Tables 8–10 and 12) take the 19 external experts (`expert-evaluation-responses.csv`) as the primary pool; `us-responses.csv` enters only a sensitivity analysis.
+The article's user-based results (Tables 8–10 and 12) take the 19 external experts (`expert-evaluation-responses.csv`) as the primary pool; `us-responses.csv` enters only a sensitivity analysis. `python3 odp-platform-results/analyze_user_eval.py --external-only` reproduces them from this pool (the student rows of Table 10 from `students-responses.csv`) and writes its tables with the suffix `_external`.
 
-`bash odp-platform-results/run.sh` runs the platform-side analysis: `analyze_user_eval.py` (Likert summaries, paired Wilcoxon signed-rank tests with rank-biserial effect sizes, Krippendorff's α, per-item means, adoption and time saved), `analyze_author_eval.py`, `analyze_students_eval.py` and `theme_analysis.py` (regex-based tagging of recurring issues in free-text fields). `analyze_user_eval.py` pools the external experts with the co-authors' ratings (and, where the files are present, the ODP authors' extra ratings), as an earlier version of the manuscript did, so its tables are not those of the article. Without the ODP authors' files, `analyze_author_eval.py` only prints a notice. The LaTeX tables are written to `odp-platform-results/latex/` (set `ODPGEN_LATEX_DIR` to write elsewhere).
+`bash odp-platform-results/run.sh` runs the platform-side analysis: `analyze_user_eval.py` (Likert summaries, paired Wilcoxon signed-rank tests with rank-biserial effect sizes, Krippendorff's α, per-item means, adoption and time saved), `analyze_author_eval.py`, `analyze_students_eval.py` and `theme_analysis.py` (regex-based tagging of recurring issues in free-text fields). Without flags, as `run.sh` runs it, `analyze_user_eval.py` pools the external experts with the co-authors' ratings (and, where the files are present, the ODP authors' extra ratings), as an earlier version of the manuscript did, so these tables are not those of the article. Without the ODP authors' files, `analyze_author_eval.py` only prints a notice. The LaTeX tables are written to `odp-platform-results/latex/` (set `ODPGEN_LATEX_DIR` to write elsewhere).
 
 ---
 
@@ -368,6 +374,16 @@ It uses the paper's judge settings: GPT-4o at temperature 0, single-candidate mo
 pip install pytest
 pytest tests/
 ```
+
+In release v1.0-tgdk, 18 of the 603 tests fail, all in `tests/test_odp_structural.py`. They test `scripts/odp_structural.py`, an offline connectivity measure that no other script imports, and have failed since the module was added (commit `6de302d`):
+
+- in six, the measure breaks one of its own invariants on reference ODPs or generated outputs (I4, I7, I8, I10, I12a, and the mutation check of the real measure, which fails on I10);
+- I13, a text scan of the module for silent zero defaults, flags a docstring and three tuple literals;
+- eleven stop on a `TypeError` in the test code (I5 and the ten mutant checks of N2).
+
+The measure computes none of the article's scores. The article uses its output, `eval_connectivity/connectivity_per_output.csv`, for one remark only: no parsed Llama-2-70B output of the core dataset declares a domain and a range for a property. A plain RDF parse confirms it, since those 46 outputs contain no `rdfs:domain` or `rdfs:range` triple. The 70 GPT-5.4 rows of that CSV were computed on the GPT-5.4 files before the recovery pass and do not match `outputs/gpt-5.4/`.
+
+The two deep-taxonomy tests in `tests/test_odp_structural_robustness.py` must finish within 60 seconds and can time out on a busy machine.
 
 ---
 

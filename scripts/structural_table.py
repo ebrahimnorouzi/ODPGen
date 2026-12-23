@@ -14,7 +14,7 @@ prompting configuration):
     n_truncated  artefacts whose record carries truncated: true (the generation
                  flag; not the "Cut" column of Table 4, which counts the
                  cut-off signals of scripts/run_generation.py in the raw
-                 responses)
+                 responses and which scripts/cutoff_counts.py prints)
 
 An artefact that parses to an empty graph counts as unparseable: OWL-RL and
 OOPS! find nothing wrong with an empty file, and counting it as parsed would
