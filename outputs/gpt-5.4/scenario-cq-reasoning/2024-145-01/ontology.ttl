@@ -1,3 +1,7 @@
+# ODPGEN-RECOVERED-FROM-TRUNCATED-RESPONSE
+# The model's reply was truncated by the generation token budget.
+# Recovered from raw_response.txt; the trailing axiom(s) are missing.
+# Do NOT count this artefact as a complete generation.
 @prefix owl:  <http://www.w3.org/2002/07/owl#> .
 @prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -5,23 +9,23 @@
 @prefix :     <http://example.org/odp#> .
 
 :Ontology a owl:Ontology ;
-  rdfs:label "Court Hierarchy and Bad Check Regulation ODP" ;
-  rdfs:comment "A minimal ontology design pattern for representing court hierarchies, Indian states and districts, and bad check related check payment information." .
+  rdfs:label "Court hierarchy and bad check regulation ODP" ;
+  rdfs:comment "A minimal ontology design pattern for representing state and district court hierarchies and core bad check transaction information needed to answer the stated competency questions." .
 
 :State a owl:Class ;
   rdfs:label "State" ;
-  rdfs:comment "A state-level administrative region." .
+  rdfs:comment "A first-level administrative region used to locate districts and courts." .
 
 :District a owl:Class ;
   rdfs:label "District" ;
-  rdfs:comment "A district administrative region located within a state." .
+  rdfs:comment "An administrative district located within a state." .
 
 :Court a owl:Class ;
   rdfs:label "Court" ;
   rdfs:comment "A judicial body within a court hierarchy." .
 
 :DistrictCourt a owl:Class ;
-  rdfs:label "District Court" ;
+  rdfs:label "District court" ;
   rdfs:comment "A court operating at the district level." ;
   rdfs:subClassOf :Court ,
     [ a owl:Restriction ;
@@ -29,47 +33,50 @@
       owl:someValuesFrom :State
     ] .
 
-:CheckPayment a owl:Class ;
-  rdfs:label "Check Payment" ;
-  rdfs:comment "A payment transaction performed using a check." .
+:CheckTransaction a owl:Class ;
+  rdfs:label "Check transaction" ;
+  rdfs:comment "A transaction involving a check." .
 
 :BadCheck a owl:Class ;
-  rdfs:label "Bad Check" ;
-  rdfs:comment "A check payment that is considered invalid or dishonored." ;
-  rdfs:subClassOf :CheckPayment ,
+  rdfs:label "Bad check" ;
+  rdfs:comment "A check transaction that is considered invalid or dishonored under relevant regulation." ;
+  rdfs:subClassOf :CheckTransaction ,
     [ a owl:Restriction ;
       owl:onProperty :hasTransactionType ;
-      owl:someValuesFrom :TransactionType
+      owl:someValuesFrom xsd:string
     ] ,
     [ a owl:Restriction ;
-      owl:onProperty :hasTransactionStatus ;
-      owl:someValuesFrom :TransactionStatus
-    ] ,
-    [ a owl:Restriction ;
-      owl:onProperty :paymentDate ;
-      owl:someValuesFrom xsd:dateTime
+      owl:onProperty :hasCheckPaymentDate ;
+      owl:someValuesFrom xsd:date
     ] .
 
-:TransactionType a owl:Class ;
-  rdfs:label "Transaction Type" ;
-  rdfs:comment "A category describing the type of a check transaction." .
-
-:TransactionStatus a owl:Class ;
-  rdfs:label "Transaction Status" ;
-  rdfs:comment "A category describing the status of a check payment transaction." .
-
-:locatedInState a owl:ObjectProperty ;
-  rdfs:label "located in state" ;
-  rdfs:comment "Relates an entity such as a district or district court to the state in which it is located." ;
-  rdfs:domain owl:Thing ;
-  rdfs:range :State .
+:CheckPayment a owl:Class ;
+  rdfs:label "Check payment" ;
+  rdfs:comment "A payment event or record associated with a check transaction." ;
+  rdfs:subClassOf
+    [ a owl:Restriction ;
+      owl:onProperty :hasTransactionStatus ;
+      owl:someValuesFrom xsd:string
+    ] .
 
 :hasDistrict a owl:ObjectProperty ;
   rdfs:label "has district" ;
-  rdfs:comment "Relates a state to a district that is part of it." ;
+  rdfs:comment "Relates a state to a district located within it." ;
   rdfs:domain :State ;
   rdfs:range :District ;
-  owl:inverseOf :locatedInState .
+  owl:inverseOf :inState .
+
+:inState a owl:ObjectProperty ;
+  rdfs:label "in state" ;
+  rdfs:comment "Relates a district to the state in which it is located." ;
+  rdfs:domain :District ;
+  rdfs:range :State .
+
+:locatedInState a owl:ObjectProperty ;
+  rdfs:label "located in state" ;
+  rdfs:comment "Relates a court to the state in which it is located." ;
+  rdfs:domain :Court ;
+  rdfs:range :State .
 
 :hasAuthorityOver a owl:ObjectProperty ;
   rdfs:label "has authority over" ;
@@ -77,26 +84,20 @@
   rdfs:domain :Court ;
   rdfs:range :Court .
 
-:hasTransactionType a owl:ObjectProperty ;
+:hasCheckPayment a owl:ObjectProperty ;
+  rdfs:label "has check payment" ;
+  rdfs:comment "Relates a bad check transaction to its associated check payment." ;
+  rdfs:domain :BadCheck ;
+  rdfs:range :CheckPayment .
+
+:hasTransactionType a owl:DatatypeProperty ;
   rdfs:label "has transaction type" ;
-  rdfs:comment "Relates a check payment to its transaction type." ;
-  rdfs:domain :CheckPayment ;
-  rdfs:range :TransactionType .
+  rdfs:comment "Specifies the transaction type of a check transaction." ;
+  rdfs:domain :CheckTransaction ;
+  rdfs:range xsd:string .
 
-:hasTransactionStatus a owl:ObjectProperty ;
-  rdfs:label "has transaction status" ;
-  rdfs:comment "Relates a check payment to its transaction status." ;
-  rdfs:domain :CheckPayment ;
-  rdfs:range :TransactionStatus .
-
-:paymentDate a owl:DatatypeProperty ;
-  rdfs:label "payment date" ;
-  rdfs:comment "The date and time at which a check payment occurs." ;
-  rdfs:domain :CheckPayment ;
-  rdfs:range xsd:dateTime .
-
-:State owl:disjointWith :District, :Court, :CheckPayment, :TransactionType, :TransactionStatus .
-:District owl:disjointWith :Court, :CheckPayment, :TransactionType, :TransactionStatus .
-:Court owl:disjointWith :CheckPayment, :TransactionType, :TransactionStatus .
-:CheckPayment owl:disjointWith :TransactionType, :TransactionStatus .
-:TransactionType owl:disjointWith :TransactionStatus .
+:hasCheckPaymentDate a owl:DatatypeProperty ;
+  rdfs:label "has check payment date" ;
+  rdfs:comment "Specifies the date of payment associated with a bad check." ;
+  rdfs:domain :BadCheck ;
+  rdfs:range xsd:date .

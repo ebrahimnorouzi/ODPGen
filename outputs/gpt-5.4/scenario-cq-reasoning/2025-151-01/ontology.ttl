@@ -1,3 +1,7 @@
+# ODPGEN-RECOVERED-FROM-TRUNCATED-RESPONSE
+# The model's reply was truncated by the generation token budget.
+# Recovered from raw_response.txt; the trailing axiom(s) are missing.
+# Do NOT count this artefact as a complete generation.
 @prefix owl:  <http://www.w3.org/2002/07/owl#> .
 @prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -6,23 +10,23 @@
 
 :Ontology a owl:Ontology ;
   rdfs:label "Evaluation Request Context ODP" ;
-  rdfs:comment "An ontology design pattern for describing an evaluation request as a formal description of a requested action by an assignee on a target asset, optionally enriched with contextual information such as temporal, spatial, role, and capability-related constraints." .
+  rdfs:comment "An ontology design pattern for describing an evaluation request about a requested action by an assignee on a target asset, together with optional contextual constraints such as role, temporal, spatial, and capability context." .
 
 :EvaluationRequest a owl:Class ;
   rdfs:label "Evaluation Request" ;
-  rdfs:comment "A formal description of a requested action by an assignee on a target asset, possibly enriched with contextual information for evaluation." ;
+  rdfs:comment "A formal request for evaluating whether a requested action by an assignee on a target asset is allowed under given contextual constraints." ;
   rdfs:subClassOf
     [ a owl:Restriction ;
-      owl:onProperty :hasRequestedAction ;
+      owl:onProperty :requestedAction ;
       owl:someValuesFrom :Action
     ] ,
     [ a owl:Restriction ;
-      owl:onProperty :hasTargetAsset ;
-      owl:someValuesFrom :Asset
+      owl:onProperty :issuedBy ;
+      owl:someValuesFrom :Agent
     ] ,
     [ a owl:Restriction ;
-      owl:onProperty :issuedBy ;
-      owl:someValuesFrom :Party
+      owl:onProperty :targetsAsset ;
+      owl:someValuesFrom :Asset
     ] ,
     [ a owl:Restriction ;
       owl:onProperty :issuedAt ;
@@ -31,72 +35,61 @@
 
 :Action a owl:Class ;
   rdfs:label "Action" ;
-  rdfs:comment "An action that is requested to be performed on a target asset." .
+  rdfs:comment "An action whose execution is being requested and evaluated." .
+
+:Agent a owl:Class ;
+  rdfs:label "Agent" ;
+  rdfs:comment "A party that can issue an evaluation request or be the assignee of the requested action." .
 
 :Asset a owl:Class ;
   rdfs:label "Asset" ;
-  rdfs:comment "A target resource or asset on which a requested action is to be performed." .
-
-:Party a owl:Class ;
-  rdfs:label "Party" ;
-  rdfs:comment "An agent or actor associated with an evaluation request, such as the issuer or assignee." .
-
-:Assignee a owl:Class ;
-  rdfs:label "Assignee" ;
-  rdfs:comment "A party designated to perform the requested action in an evaluation request." ;
-  rdfs:subClassOf :Party .
+  rdfs:comment "A target resource or asset on which the requested action is to be performed." .
 
 :ContextInformation a owl:Class ;
   rdfs:label "Context Information" ;
-  rdfs:comment "Additional contextual information that can be included in an evaluation request to further constrain its evaluation." .
+  rdfs:comment "Additional contextual information included in an evaluation request to constrain or qualify the evaluation." .
 
 :TemporalContext a owl:Class ;
   rdfs:label "Temporal Context" ;
-  rdfs:comment "Context information expressing temporal constraints relevant to evaluation." ;
+  rdfs:comment "Context information concerning time-related constraints relevant to the evaluation request." ;
   rdfs:subClassOf :ContextInformation .
 
 :SpatialContext a owl:Class ;
   rdfs:label "Spatial Context" ;
-  rdfs:comment "Context information expressing spatial or geographic constraints relevant to evaluation." ;
+  rdfs:comment "Context information concerning location-related constraints relevant to the evaluation request." ;
   rdfs:subClassOf :ContextInformation .
 
 :RoleContext a owl:Class ;
   rdfs:label "Role Context" ;
-  rdfs:comment "Context information expressing role-related constraints relevant to evaluation." ;
+  rdfs:comment "Context information concerning role-related constraints relevant to the evaluation request." ;
   rdfs:subClassOf :ContextInformation .
 
 :CapabilityContext a owl:Class ;
   rdfs:label "Capability Context" ;
-  rdfs:comment "Context information expressing request-capability-related constraints relevant to evaluation." ;
+  rdfs:comment "Context information concerning request-capability or related capability constraints relevant to the evaluation request." ;
   rdfs:subClassOf :ContextInformation .
 
-:hasRequestedAction a owl:ObjectProperty ;
-  rdfs:label "has requested action" ;
+:requestedAction a owl:ObjectProperty ;
+  rdfs:label "requested action" ;
   rdfs:comment "Relates an evaluation request to the action being requested." ;
   rdfs:domain :EvaluationRequest ;
   rdfs:range :Action .
-
-:hasTargetAsset a owl:ObjectProperty ;
-  rdfs:label "has target asset" ;
-  rdfs:comment "Relates an evaluation request to the asset that is the target of the requested action." ;
-  rdfs:domain :EvaluationRequest ;
-  rdfs:range :Asset .
 
 :issuedBy a owl:ObjectProperty ;
   rdfs:label "issued by" ;
   rdfs:comment "Relates an evaluation request to the party issuing the request." ;
   rdfs:domain :EvaluationRequest ;
-  rdfs:range :Party .
+  rdfs:range :Agent .
 
-:hasAssignee a owl:ObjectProperty ;
-  rdfs:label "has assignee" ;
-  rdfs:comment "Relates an evaluation request to the assignee expected to perform the requested action." ;
+:targetsAsset a owl:ObjectProperty ;
+  rdfs:label "targets asset" ;
+  rdfs:comment "Relates an evaluation request to the asset that is the target of the requested action." ;
   rdfs:domain :EvaluationRequest ;
-  rdfs:range :Assignee .
+  rdfs:range :Asset .
 
 :hasContextInformation a owl:ObjectProperty ;
   rdfs:label "has context information" ;
-  rdfs:comment "Relates an evaluation request to additional contextual information used to further constrain evaluation." ;
+  rdfs:comment "Relates an evaluation request to additional contextual information used to constrain the evaluation." ;
   rdfs:domain :EvaluationRequest ;
   rdfs:range :ContextInformation .
 
@@ -106,10 +99,4 @@
   rdfs:domain :EvaluationRequest ;
   rdfs:range xsd:dateTime .
 
-:Action owl:disjointWith :Asset, :Party, :ContextInformation .
-:Asset owl:disjointWith :Party, :ContextInformation .
-:Party owl:disjointWith :ContextInformation .
-
-:TemporalContext owl:disjointWith :SpatialContext, :RoleContext, :CapabilityContext .
-:SpatialContext owl:disjointWith :RoleContext, :CapabilityContext .
-:RoleContext owl:disjointWith :CapabilityContext .
+:Action owl:disjointWith :Agent, :Asset, :ContextInformation .

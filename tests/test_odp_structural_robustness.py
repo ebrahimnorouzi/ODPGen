@@ -393,6 +393,13 @@ def test_components_helper_mixes_term_types_without_confusing_them():
 # from 0.0 (unparseable 3-byte files) to ~0.99 because the INPUT changed,
 # not the measure.  No gold and no adversarial baseline moved, which is the
 # evidence for that claim; those entries are deliberately untouched.
+# NOTE (2026-12-23, release v1.0-tgdk): outputs/gpt-5.4 holds the original
+# 1,024-token generations again; the 33 reruns moved to
+# outputs_gpt54_reruns_16k/.  The six entries below that are rerun cells
+# (truncated_cells.txt) were re-baselined on the Turtle recovered from the
+# original cut-off responses (scripts/recover_outputs.py --recover-truncated).
+# Again only the INPUT changed: every other entry, including the gpt-5.4
+# entries outside truncated_cells.txt, is untouched and still passes.
 BASELINE_SCORES = {
     'data/ground_truth/2023-133-01.ttl': 0.9998457028236384,
     'data/ground_truth/2023-133-02.ttl': 0.9998457028236384,
@@ -445,17 +452,17 @@ BASELINE_SCORES = {
     'outputs/gpt-5.4/scenario-cq-constraints/2023-134-01/ontology.ttl': 0.9901443960577584,
     'outputs/gpt-5.4/scenario-cq-constraints/2024-145-01/ontology.ttl': 0.9903065234477338,
     'outputs/gpt-5.4/scenario-cq-constraints/2025-151-01/ontology.ttl': 0.9876710472835659,
-    'outputs/gpt-5.4/scenario-cq-reasoning/2023-133-01/ontology.ttl': 0.9998775785027851,
+    'outputs/gpt-5.4/scenario-cq-reasoning/2023-133-01/ontology.ttl': 0.9924259300512364,
     'outputs/gpt-5.4/scenario-cq-reasoning/2023-134-03/ontology.ttl': 0.9910277324632952,
-    'outputs/gpt-5.4/scenario-cq-reasoning/2025-149-01/ontology.ttl': 0.9976930771900455,
-    'outputs/gpt-5.4/scenario-cq-reasoning/2025-153-01/ontology.ttl': 0.9972535277961928,
+    'outputs/gpt-5.4/scenario-cq-reasoning/2025-149-01/ontology.ttl': 0.0,
+    'outputs/gpt-5.4/scenario-cq-reasoning/2025-153-01/ontology.ttl': 0.9168997203355973,
     'outputs/gpt-5.4/scenario-cq/2023-134-01/ontology.ttl': 0.9901443960577584,
     'outputs/gpt-5.4/scenario-cq/2024-145-01/ontology.ttl': 0.9924443536859302,
-    'outputs/gpt-5.4/scenario-cq/2025-151-01/ontology.ttl': 0.98801261829653,
+    'outputs/gpt-5.4/scenario-cq/2025-151-01/ontology.ttl': 0.9912114806986316,
     'outputs/gpt-5.4/scenario-only/2023-133-01/ontology.ttl': 0.9904153354632588,
-    'outputs/gpt-5.4/scenario-only/2023-134-03/ontology.ttl': 0.9924719167205788,
+    'outputs/gpt-5.4/scenario-only/2023-134-03/ontology.ttl': 0.14925373134328357,
     'outputs/gpt-5.4/scenario-only/2025-149-01/ontology.ttl': 0.9921910886541112,
-    'outputs/gpt-5.4/scenario-only/2025-153-01/ontology.ttl': 0.9920711661187391,
+    'outputs/gpt-5.4/scenario-only/2025-153-01/ontology.ttl': 0.9938650306748467,
     'outputs/meta-llama_Llama-2-70b-chat-hf/cq-only/2023-134-01/ontology.ttl': 0.0,
     'outputs/meta-llama_Llama-2-70b-chat-hf/cq-only/2024-145-01/ontology.ttl': 0.9388038942976356,
     'outputs/meta-llama_Llama-2-70b-chat-hf/cq-only/2025-151-01/ontology.ttl': 0.0,

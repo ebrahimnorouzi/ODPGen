@@ -19,6 +19,10 @@ The script aggregates the two subsets by track (Creativity = Llama-3.1-8B /
 scenario-only, Functionality = Llama-2-70B / cq-only) and emits two LaTeX
 tables plus a short prose section.
 
+The ODP authors' response files are not part of the public release
+(v1.0-tgdk): an ODP author can be identified from the ODP they rated. Without
+them the script prints a notice and writes nothing.
+
 Usage:
     python3 analyze_author_eval.py
 """
@@ -275,6 +279,10 @@ def render_section(
 
 
 def main() -> None:
+    if not AUTHOR_CSVS:
+        print("No author_*-responses.csv in this folder: the ODP authors' responses "
+              "are not part of the public release. Nothing to do.")
+        return
     raw = load_author_responses()
     genuine = [r for r in raw if r.looks_genuine]
     n_dropped = len(raw) - len(genuine)

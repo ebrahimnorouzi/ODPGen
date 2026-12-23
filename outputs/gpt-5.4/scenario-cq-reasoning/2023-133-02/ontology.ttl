@@ -1,3 +1,7 @@
+# ODPGEN-RECOVERED-FROM-TRUNCATED-RESPONSE
+# The model's reply was truncated by the generation token budget.
+# Recovered from raw_response.txt; the trailing axiom(s) are missing.
+# Do NOT count this artefact as a complete generation.
 @prefix owl:  <http://www.w3.org/2002/07/owl#> .
 @prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -6,138 +10,79 @@
 
 :Ontology a owl:Ontology ;
   rdfs:label "Asthma causal influence ODP" ;
-  rdfs:comment "A minimal ontology design pattern for representing asthma-related factors, symptoms, medication intake, outdoor environmental allergens, and weighted causal relations among them." .
+  rdfs:comment "A minimal ontology design pattern for representing causal influences among outdoor environmental factors, asthma symptoms, and medication intake, including effect weights for use in competency questions about likely causes and hypothetical effects." .
 
-:HealthFactor a owl:Class ;
-  rdfs:label "Health factor" ;
-  rdfs:comment "Anything that can participate in the asthma monitoring causal model as a cause or effect." .
+:Patient a owl:Class ;
+  rdfs:label "Patient" ;
+  rdfs:comment "A person whose asthma-related condition, symptoms, and medication intake are being monitored." .
 
-:PatientConditionFactor a owl:Class ;
-  rdfs:label "Patient condition factor" ;
-  rdfs:comment "A health factor describing the patient's condition, including symptoms and medication intake." ;
-  rdfs:subClassOf :HealthFactor .
-
-:Symptom a owl:Class ;
-  rdfs:label "Symptom" ;
-  rdfs:comment "A patient-observed asthma symptom or manifestation." ;
-  rdfs:subClassOf :PatientConditionFactor .
-
-:MedicationIntake a owl:Class ;
-  rdfs:label "Medication intake" ;
-  rdfs:comment "A health factor representing the intake of medication by the patient." ;
-  rdfs:subClassOf :PatientConditionFactor .
+:AsthmaRelatedEntity a owl:Class ;
+  rdfs:label "Asthma-related entity" ;
+  rdfs:comment "Anything relevant to the asthma monitoring use case that can participate in causal influence relations." .
 
 :OutdoorEnvironmentalFactor a owl:Class ;
   rdfs:label "Outdoor environmental factor" ;
-  rdfs:comment "A health factor describing an outdoor environmental feature relevant to asthma." ;
-  rdfs:subClassOf :HealthFactor .
+  rdfs:comment "An outdoor environmental feature, such as pollen or air quality index, that may affect a patient." ;
+  rdfs:subClassOf :AsthmaRelatedEntity .
 
-:OutdoorAllergen a owl:Class ;
-  rdfs:label "Outdoor allergen" ;
-  rdfs:comment "An outdoor environmental factor that may trigger or influence asthma-related effects." ;
-  rdfs:subClassOf :OutdoorEnvironmentalFactor .
+:AsthmaSymptom a owl:Class ;
+  rdfs:label "Asthma symptom" ;
+  rdfs:comment "A symptom experienced by a patient, such as cough, chest tightness, wheezing, or breathing pattern changes." ;
+  rdfs:subClassOf :AsthmaRelatedEntity .
+
+:MedicationIntake a owl:Class ;
+  rdfs:label "Medication intake" ;
+  rdfs:comment "An event or state representing the intake of medication by a patient." ;
+  rdfs:subClassOf :AsthmaRelatedEntity .
+
+:CausalInfluence a owl:Class ;
+  rdfs:label "Causal influence" ;
+  rdfs:comment "A reified relation representing that one asthma-related entity causally affects another, optionally with an effect weight." .
 
 :Pollen a owl:Class ;
   rdfs:label "Pollen" ;
-  rdfs:comment "An outdoor allergen corresponding to pollen presence." ;
-  rdfs:subClassOf :OutdoorAllergen .
+  rdfs:comment "An outdoor environmental allergen represented as a kind of outdoor environmental factor." ;
+  rdfs:subClassOf :OutdoorEnvironmentalFactor .
 
-:AQI a owl:Class ;
-  rdfs:label "AQI" ;
-  rdfs:comment "An outdoor environmental factor representing air quality index." ;
+:AirQualityIndex a owl:Class ;
+  rdfs:label "Air quality index" ;
+  rdfs:comment "Air quality index represented as a kind of outdoor environmental factor." ;
   rdfs:subClassOf :OutdoorEnvironmentalFactor .
 
 :Cough a owl:Class ;
   rdfs:label "Cough" ;
-  rdfs:comment "A symptom corresponding to cough." ;
-  rdfs:subClassOf :Symptom .
+  rdfs:comment "A cough symptom represented as a kind of asthma symptom." ;
+  rdfs:subClassOf :AsthmaSymptom .
 
 :ChestTightness a owl:Class ;
   rdfs:label "Chest tightness" ;
-  rdfs:comment "A symptom corresponding to chest tightness." ;
-  rdfs:subClassOf :Symptom .
+  rdfs:comment "A chest tightness symptom represented as a kind of asthma symptom." ;
+  rdfs:subClassOf :AsthmaSymptom .
 
 :Wheezing a owl:Class ;
   rdfs:label "Wheezing" ;
-  rdfs:comment "A symptom corresponding to wheezing." ;
-  rdfs:subClassOf :Symptom .
+  rdfs:comment "A wheezing symptom represented as a kind of asthma symptom." ;
+  rdfs:subClassOf :AsthmaSymptom .
 
 :BreathingPatternSymptom a owl:Class ;
   rdfs:label "Breathing pattern symptom" ;
-  rdfs:comment "A symptom corresponding to an observed breathing pattern relevant to asthma." ;
-  rdfs:subClassOf :Symptom .
+  rdfs:comment "A breathing pattern related symptom represented as a kind of asthma symptom." ;
+  rdfs:subClassOf :AsthmaSymptom .
 
-:CausalRelation a owl:Class ;
-  rdfs:label "Causal relation" ;
-  rdfs:comment "A weighted causal relation linking one health factor as cause to another health factor as effect." .
+:hasSymptom a owl:ObjectProperty ;
+  rdfs:label "has symptom" ;
+  rdfs:comment "Relates a patient to an asthma symptom experienced by that patient." ;
+  rdfs:domain :Patient ;
+  rdfs:range :AsthmaSymptom .
 
-:hasCause a owl:ObjectProperty ;
-  rdfs:label "has cause" ;
-  rdfs:comment "Links a causal relation to the health factor that acts as its cause." ;
-  rdfs:domain :CausalRelation ;
-  rdfs:range :HealthFactor .
+:hasMedicationIntake a owl:ObjectProperty ;
+  rdfs:label "has medication intake" ;
+  rdfs:comment "Relates a patient to a medication intake associated with that patient." ;
+  rdfs:domain :Patient ;
+  rdfs:range :MedicationIntake .
 
-:hasEffect a owl:ObjectProperty ;
-  rdfs:label "has effect" ;
-  rdfs:comment "Links a causal relation to the health factor that acts as its effect." ;
-  rdfs:domain :CausalRelation ;
-  rdfs:range :HealthFactor .
-
-:hasDirectCause a owl:ObjectProperty ;
-  rdfs:label "has direct cause" ;
-  rdfs:comment "Directly links a health factor to another health factor that causally influences it." ;
-  rdfs:domain :HealthFactor ;
-  rdfs:range :HealthFactor ;
-  owl:inverseOf :hasDirectEffect .
-
-:hasDirectEffect a owl:ObjectProperty ;
-  rdfs:label "has direct effect" ;
-  rdfs:comment "Directly links a health factor to another health factor that it causally influences." ;
-  rdfs:domain :HealthFactor ;
-  rdfs:range :HealthFactor .
-
-:effectWeight a owl:DatatypeProperty ;
-  rdfs:label "effect weight" ;
-  rdfs:comment "A numeric weight expressing the strength of a causal relation." ;
-  rdfs:domain :CausalRelation ;
-  rdfs:range xsd:decimal .
-
-:counterfactualNote a owl:AnnotationProperty ;
-  rdfs:label "counterfactual note" ;
-  rdfs:comment "An annotation used to document that the pattern can support counterfactual analysis externally, although counterfactual outcomes are not entailed in OWL alone." .
-
-:CausalRelation
-  rdfs:subClassOf
-    [ a owl:Restriction ;
-      owl:onProperty :hasCause ;
-      owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-      owl:onClass :HealthFactor
-    ] ,
-    [ a owl:Restriction ;
-      owl:onProperty :hasEffect ;
-      owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-      owl:onClass :HealthFactor
-    ] ,
-    [ a owl:Restriction ;
-      owl:onProperty :effectWeight ;
-      owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-      owl:onDataRange xsd:decimal
-    ] .
-
-:Symptom owl:disjointWith :MedicationIntake, :OutdoorEnvironmentalFactor .
-:MedicationIntake owl:disjointWith :OutdoorEnvironmentalFactor .
-:Pollen owl:disjointWith :AQI .
-
-:hasDirectEffect
-  rdfs:subPropertyOf [
-    a owl:ObjectProperty ;
-    owl:inverseOf :hasDirectCause
-  ] .
-
-:hasDirectCause
-  rdfs:comment "Can be used to query probable causes of symptoms or medication intake when direct causal links are asserted." .
-
-:hasDirectEffect
-  rdfs:comment "Can be used to query how outdoor allergens affect the patient when direct causal links are asserted." .
-
-:counterfactualNote rdfs:comment "Competency questions about absence of pollen, AQI, or cough require external causal reasoning or rule-based extensions beyond standard OWL entailment." .
+:isExposedTo a owl:ObjectProperty ;
+  rdfs:label "is exposed to" ;
+  rdfs:comment "Relates a patient to an outdoor environmental factor present in the patient's environment." ;
+  rdfs:domain :Patient ;
+  rdfs:range :OutdoorEnvironmentalFactor .

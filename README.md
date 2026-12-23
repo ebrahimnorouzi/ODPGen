@@ -1,8 +1,20 @@
 # ODPGen — Generating Ontology Design Patterns with Large Language Models
 
-This repository accompanies the article *Generating Ontology Design Patterns with LLMs: An Empirical Evaluation on Recently Published Patterns* by Anna Sofia Lippolis, Ebrahim Norouzi, Andrea Giovanni Nuzzolese, Harald Sack and Aldo Gangemi. It contains the code, data and intermediate artefacts needed to reproduce the experiments: generation, automatic structural and functional evaluation, an LLM-as-a-Judge pipeline, and the analysis of the user-based evaluation collected through a companion online platform.
+This repository accompanies the article *Generating Ontology Design Patterns with LLMs: An Empirical Evaluation on Recently Published Patterns* by Anna Sofia Lippolis, Ebrahim Norouzi, Andrea Giovanni Nuzzolese, Harald Sack and Aldo Gangemi. It contains the code, data and intermediate artefacts needed to reproduce the experiments: generation, the structural and functional evaluations, an LLM-as-a-judge pipeline, and the analysis of the user-based evaluation collected through a companion online platform. The article refers to release **`v1.0-tgdk`** of this repository (see [Release v1.0-tgdk](#release-v10-tgdk)).
 
-The companion **ODP evaluation platform**, which hosted the questionnaires shown to experts, students and pattern authors, is released at <https://github.com/ebrahimnorouzi/odp-platform>. The deployments used in the study were <http://odp.ise.fiz-karlsruhe.de/evaluate?s=z9IJcI1hs2vzhg> (experts) and <http://odp.ise.fiz-karlsruhe.de/evaluate?s=zT_6wILobV_nug> (students). Pseudonymised CSV exports from the platform are analysed by the scripts in `odp-platform-results/`.
+The study uses two datasets: the **core dataset** (14 items from ODP papers of WOP 2023–2025 and SemDH 2026, `data/scenarios/pattern_scenarios.json`) and the **WOP 2026 dataset** (8 items from the WOP 2026 papers, `data/scenarios/pattern_scenarios_wop2026.json`). All four evaluations are applied to the core dataset; the structural and LLM-as-a-judge evaluations also to the WOP 2026 dataset.
+
+The companion **ODP evaluation platform**, which hosted the questionnaires shown to experts, students and ODP authors, is released at <https://github.com/ebrahimnorouzi/odp-platform>. The deployments used in the study were <http://odp.ise.fiz-karlsruhe.de/evaluate?s=z9IJcI1hs2vzhg> (experts) and <http://odp.ise.fiz-karlsruhe.de/evaluate?s=zT_6wILobV_nug> (students). Pseudonymised CSV exports from the platform are in `odp-platform-results/`, except those of the ODP authors, which are not released (an ODP author can be identified from the ODP they rated).
+
+---
+
+## Release v1.0-tgdk
+
+This release fixes the state of the repository that the article describes. Compared with the earlier state of the main branch:
+
+- **GPT-5.4 outputs.** `outputs/gpt-5.4/` holds the original generations again (March 2026, 1,024-token cap), the outputs the article evaluates. The 33 reruns with a 16,384-token cap (September 2026), which had replaced some of them, are kept in `outputs_gpt54_reruns_16k/` and are not used in the article; its README explains the difference.
+- **Score tables.** `eval/` gains CSVs that reproduce Tables 4, 5 and 11 of the article. `eval/README.md` says which files reproduce the article and which are older files kept for provenance. `eval_judge_results/README.md` does the same for the judge results.
+- **ODP-author responses.** The three `odp-platform-results/author_*-responses.csv` files are removed, so the analyses that need them (the ODP authors' own results and the sensitivity analysis that adds their six extra ratings) can no longer be rerun from the release.
 
 ---
 
@@ -13,8 +25,8 @@ ODPGen/
 ├── data/
 │   ├── odp.csv                           # surveyed WOP papers (2023–2026) and inclusion notes
 │   ├── scenarios/
-│   │   ├── pattern_scenarios.json        # the 14 scenarios + CQs used in the paper
-│   │   ├── pattern_scenarios_wop2026.json  # WOP 2026 held-out extension (see below)
+│   │   ├── pattern_scenarios.json        # core dataset: 14 items (scenarios + CQs)
+│   │   ├── pattern_scenarios_wop2026.json  # WOP 2026 dataset: 8 items (see below)
 │   │   ├── cq_signatures.json            # CQ signatures used by offline CQ verification
 │   │   └── cq_audit_report.json          # audit of CQ authenticity (scripts/audit_cqs.py)
 │   ├── ground_truth/                     # reference ODPs + per-scenario fetch status
@@ -23,7 +35,9 @@ ODPGen/
 ├── scripts/
 │   ├── run_generation.py                 # main generation entry point
 │   ├── download_ground_truth.py          # one-shot reference-ontology fetcher
-│   ├── aggregate_eval.py                 # writes eval/*.csv (structural + functional tables)
+│   ├── structural_table.py               # structural scores per LLM / configuration (Tables 4, 11)
+│   ├── functional_score.py               # functional scores (Table 5)
+│   ├── aggregate_eval.py                 # writes eval/odp_eval_*.csv (older score; see eval/README.md)
 │   ├── eval_local.py                     # offline evaluation of the local tree
 │   ├── evaluate_outputs.py               # legacy structural + functional driver
 │   ├── odp_structural.py                 # structural metrics
@@ -33,21 +47,21 @@ ODPGen/
 │   └── eval/                             # parsing, OOPS!, similarity, rdf utils
 ├── batch_evaluate.py                     # scorer; `--local-root` evaluates outputs/
 ├── run_all_experiments.sh                # generation + local evaluation driver
-├── outputs/{model}/{config}/{scenario_id}/   # generated ODPs (420 artefacts)
-├── eval/                                 # aggregate rankings behind the paper's tables
+├── outputs/{model}/{config}/{scenario_id}/   # generated ODPs, core dataset (420 outputs)
+├── outputs_gpt54_reruns_16k/             # 33 GPT-5.4 reruns at 16,384 tokens (not used in the paper)
+├── eval/                                 # aggregate scores (see eval/README.md)
 ├── eval_results/odp_eval/                # per-artefact records (+ manual evaluation)
 ├── eval_local/, eval_local_post/         # scripts/eval_local.py output (before/after recovery)
 ├── eval_connectivity/                    # class/property connectivity per output
 ├── results/{model}/{config}/             # legacy per-instance evaluation JSON
 ├── eval_judge/                           # LLM-as-a-Judge pipeline
-├── eval_judge_results/                   # judge outputs (GPT-4o; single + pairwise)
+├── eval_judge_results/                   # judge outputs, core dataset (see its README.md)
 ├── outputs_wop2026/, eval_results_wop2026/, eval_judge_results_wop2026/, eval_wop2026/
-│                                         # WOP 2026 extension: ODPs, structural records, judge, tables
+│                                         # WOP 2026 dataset: ODPs, structural records, judge, tables
 ├── odp-platform-results/                 # user evaluation: pseudonymised exports + analysis
-│   ├── expert-evaluation-responses.csv, us-responses.csv, students-responses.csv,
-│   │   author_<scenario>-responses.csv
-│   ├── analyze_user_eval.py              # Likert, Wilcoxon, Krippendorff's α, per-pattern
-│   ├── analyze_author_eval.py            # pattern-author assessment of their own ODP
+│   ├── expert-evaluation-responses.csv, us-responses.csv, students-responses.csv
+│   ├── analyze_user_eval.py              # Likert, Wilcoxon, Krippendorff's α, per item
+│   ├── analyze_author_eval.py            # ODP-author assessment (needs the unreleased author files)
 │   ├── analyze_students_eval.py          # student report (supplementary/)
 │   ├── theme_analysis.py                 # thematic tagging of free-text comments
 │   └── run.sh                            # one-shot runner
@@ -63,23 +77,25 @@ ODPGen/
 
 ## From the paper to the files
 
+Table and section numbers refer to the article as submitted (release `v1.0-tgdk`).
+
 | Paper | Source in this repository | How to regenerate |
 | --- | --- | --- |
-| Table 1 (dataset) | `data/odp.csv`, `data/scenarios/pattern_scenarios.json` | — |
-| Table 2 (structural evaluation) | `eval/odp_eval_ranking.csv`, per artefact `eval/odp_eval_results.csv` | `python3 scripts/aggregate_eval.py --in eval_results --out eval` (add `--compare eval` to check) |
-| Table 3 (functional evaluation) | `eval/functional_eval_ranking.csv`, per ODP `eval/functional_eval_detail.csv`; manual superfluous-element annotations in `eval_results/odp_eval/bigscience_bloomz-7b1/manualeval.csv` | `python3 scripts/functional_score.py --compare` (see note below) |
-| Tables 4–6 (expert IAA, Likert, per pattern), adoption and time saved | `odp-platform-results/*.csv` | `bash odp-platform-results/run.sh` |
-| Pattern-author and student results | `odp-platform-results/author_*.csv`, `students-responses.csv`, `supplementary/student_odp_platform.pdf` | `bash odp-platform-results/run.sh` |
-| Recurring issues in comments (Recommendations) | `odp-platform-results/*.csv` | `python3 odp-platform-results/theme_analysis.py` |
-| Tables 7–8 (LLM judge) | `eval_judge_results/single_summary.csv` | `python -m eval_judge.aggregate_results` (writes `eval_judge_results/aggregated/by_model.csv`, `by_config.csv`) |
-| Table 2 caption (GPT-5.4 on the released outputs) | `eval_results_gpt54_released/odp_eval/` | `python3 scripts/structural_table.py --in eval_results_gpt54_released/odp_eval --count-empty-as-parsed` |
-| Table 9 (WOP 2026, structural) | `eval_results_wop2026/odp_eval/`, `eval_wop2026/structural_by_model.csv` | `python3 scripts/structural_table.py --in eval_results_wop2026/odp_eval` |
-| Table 10 (WOP 2026, LLM judge) | `eval_judge_results_wop2026/gpt-4o/` | `bash scripts/run_wop2026_judge.sh` |
-| Generated ODPs and prompts | `outputs/`, `prompts/` | `scripts/run_generation.py` |
+| Table 1 (datasets) | `data/odp.csv`, `data/scenarios/pattern_scenarios.json`, `data/scenarios/pattern_scenarios_wop2026.json` | — |
+| Table 4 (structural evaluation, both datasets) | records in `eval_results/odp_eval/` and `eval_results_wop2026/odp_eval/`; tables in `eval/structural_core_by_model.csv` and `eval_wop2026/structural_by_model.csv` | `python3 scripts/structural_table.py --in eval_results/odp_eval` (and `--in eval_results_wop2026/odp_eval`) |
+| Table 11 (Appendix B, structural evaluation by configuration) | `eval/structural_core_by_config.csv`, `eval_wop2026/structural_by_config.csv` | the same, with `--by-config` |
+| Table 5 (functional evaluation) | `eval/functional_scores_paper.csv`; superfluous-element annotations in `eval/functional_eval_detail.csv` (from `eval_results/odp_eval/bigscience_bloomz-7b1/manualeval.csv`) | `python3 scripts/functional_score.py --paper` |
+| Tables 6–7 (LLM-as-a-judge evaluation) | `eval_judge_results/gpt-4o/single_summary.csv`, `eval_judge_results_wop2026/gpt-4o/single_summary.csv` | `python -m eval_judge.aggregate_results` writes means and SDs per LLM and per configuration over all five judged LLMs. Table 6 shows its rows without BLOOMZ-7B1, rounded half up; Table 7 averages over the four LLMs without BLOOMZ-7B1, so it differs from `by_config.csv` |
+| Tables 8–10 and 12 (user-based evaluation: 19 external experts) | `odp-platform-results/expert-evaluation-responses.csv`; for Table 10 also the judge scores above | computed from these 76 assessments alone; `odp-platform-results/analyze_user_eval.py` applies the same statistics to a larger pool (see step 5) |
+| Student results | `odp-platform-results/students-responses.csv`, `supplementary/student_odp_platform.pdf` | `python3 odp-platform-results/analyze_students_eval.py` |
+| Recurring issues in comments (Discussion) | `odp-platform-results/expert-evaluation-responses.csv`, `students-responses.csv` | `python3 odp-platform-results/theme_analysis.py` (its lexicon; the article counts the comments of the external experts and students only) |
+| Generated ODPs and prompts | `outputs/`, `outputs_wop2026/`, `prompts/` | `scripts/run_generation.py` |
 
-**Structural table.** `scripts/structural_table.py` prints Table 2 from the per-artefact records: consistency is the share of all outputs that parse and pass OWL-RL screening, and the OOPS! column is the mean, over the outputs OOPS! scanned, of `max(0, 1 − (important + 2 · critical) / 10)`. `python3 scripts/structural_table.py --in eval_results/odp_eval --count-empty-as-parsed` reproduces Table 2 exactly; every output that parses is also consistent, so parse and consistency rates coincide. Table 2 scores GPT-5.4 on its original generations: 33 of its 70 outputs were rerun on 2026-09-23 with a 16,384-token cap, after `eval_results/odp_eval` was written. The released outputs are scored in `eval_results_gpt54_released/odp_eval` (98.6 % parse and consistency, OOPS! 0.901, structural 0.944; REST scans reused for the 37 unchanged files, the rest scanned through the web form), the figures the Table 2 caption reports. `scripts/aggregate_eval.py` writes a different OOPS! component, `1 / (1 + important + 2 · critical)`, averaged over all outputs.
+Two analyses use files that are not released and cannot be rerun from this repository: the ODP authors' own results and the sensitivity analysis that adds their six extra ratings (column "α, all 134" of Table 8). The per-CQ GPT-4o-mini labels behind the CQ verification rates of Table 5 are not in the repository either; `scripts/functional_score.py` contains the four rates.
 
-**Functional score.** `scripts/functional_score.py` implements the formula of the paper (superfluous penalty `1.0 · numbnoscen + 0.3 · (numb − numbnoscen)`, manual score `1 / (1 + 0.5 · penalty)`, functional score `0.5 · manual + 0.5 · CQ rate`) and reproduces both committed CSVs exactly. The `cq_pass_rate` column of those CSVs is the SPARQL pass rate of the offline CQ verification; Table 3 of the paper combines the same manual scores with the Yes/No labels of the LLM-based CQ verification (`gpt-4o-mini`), e.g. `python3 scripts/functional_score.py --cq-rate llama70b=0.916 --cq-rate gemini=0.935 --cq-rate gpt=0.738 --cq-rate llama8b=0.750`.
+**Structural scores.** `scripts/structural_table.py` computes the structural score from the per-output records: an output counts as parsed only if it loads as a non-empty RDF graph; the consistency score is the share of all outputs that parse and pass the OWL-RL check; the OOPS! score of an output is `max(0, 1 − (important + 2 · critical) / 10)`, averaged over the scanned outputs; the structural score is `0.5 · consistency + 0.5 · OOPS!`. Every output that parses also passes the OWL-RL check, so the parse and consistency rates coincide. The script reproduces the Parse, OOPS! and Struct. columns of Table 4 and every cell of Table 11 (the paper rounds exact halves up, so six cells that the script prints as, e.g., 0.912 read 0.913 in the paper). The "Cut" column of Table 4 counts the raw responses in which the cut-off detector of `scripts/run_generation.py` (`truncation_signals`) finds an unclosed code block or a dropped incomplete final statement. `eval_results_gpt54_released/` scores the GPT-5.4 outputs as the repository held them before this release (37 originals and the 33 reruns); the article does not use it. `scripts/aggregate_eval.py` writes a different OOPS! score, `1 / (1 + important + 2 · critical)`, which the article does not use.
+
+**Functional scores.** `scripts/functional_score.py` implements the formula of the article: superfluous penalty `1.0 · numbnoscen + 0.3 · (numb − numbnoscen)`, manual score `1 / (1 + 0.5 · penalty)`, or 0 for an output that does not parse; functional score `0.5 · mean manual score + 0.5 · CQ verification rate`, where the rate is the share of CQs that `gpt-4o-mini` labelled Yes. `--paper` prints Table 5 and `--paper-csv` writes it. `--compare --no-unparseable-rule` checks the older `eval/functional_eval_*.csv` files, whose `cq_pass_rate` column comes from an offline SPARQL check, not from the CQ verification of the article.
 
 ---
 
@@ -90,7 +106,7 @@ ODPGen/
 | Open generators | `bigscience/bloomz-7b1`, `meta-llama/Llama-2-70b-chat-hf`, `meta-llama/Llama-3.1-8B-Instruct`, `mistralai/Mistral-7B-Instruct-v0.3` |
 | Proprietary reference generators | `gemini-3.1-pro-preview`, `gpt-5.4` |
 | CQ verification | `gpt-4o-mini` |
-| LLM judge | `gpt-4o` (evaluations of the GPT family are skipped) |
+| LLM judge | `gpt-4o` (GPT-5.4, from the same provider, is not judged) |
 
 ---
 
@@ -180,7 +196,7 @@ RUN_LOCAL_EVAL=1 GENERATE=0 ./run_all_experiments.sh
 
 #### Truncated generations are flagged, not hidden
 
-`scripts/run_generation.py` detects a generation that ran out of output budget and records it three ways: `"truncated"` / `"truncation_signals"` in `metadata.json`, a `# ODPGEN-TRUNCATED` banner prepended to `ontology.ttl`, and — for runs recorded before the flag existed — the unterminated code fence still present in `raw_response.txt`. 160 of the 420 committed responses carry such a signal, all of them from the 1024-token cap that the generation driver used to pin.
+`scripts/run_generation.py` detects a generation that ran out of output budget and records it three ways: `"truncated"` / `"truncation_signals"` in `metadata.json`, a `# ODPGEN-TRUNCATED` banner prepended to `ontology.ttl`, and — for runs recorded before the flag existed — the unterminated code fence still present in `raw_response.txt`. 160 of the 420 committed responses of the core dataset carry such a signal, all of them from the 1,024-token cap that the generation driver used to pin. The 33 GPT-5.4 outputs that `scripts/recover_outputs.py --recover-truncated` recovered from cut-off responses carry the banner `# ODPGEN-RECOVERED-FROM-TRUNCATED-RESPONSE` instead (see `outputs_gpt54_reruns_16k/README.md`).
 
 The evaluation reads all three. Every per-artefact record carries `truncated` (`true` / `false` / `null` when no evidence survives) and a `truncation` block naming the evidence it used, and every aggregate reports:
 
@@ -228,9 +244,9 @@ python3 scripts/evaluate_outputs.py
 
 The original driver, kept for the artefacts already in `results/`. It writes per-model/per-config JSON into `results/` plus the aggregate ranking in `results/summary.csv`, and does not carry the truncation verdict.
 
-### 4. LLM-as-a-Judge evaluation (optional)
+### 4. LLM-as-a-judge evaluation (optional)
 
-`eval_judge/` provides a self-contained pipeline that scores generated ODPs along four semiotic dimensions (syntactic correctness, semantic accuracy, logical consistency, functional adequacy) using a judge LLM from a different model family than the generator. Pairwise comparisons are debiased by running each pair twice with the candidates swapped.
+`eval_judge/` provides a self-contained pipeline that scores generated ODPs along four semiotic dimensions (syntactic correctness, semantic accuracy, logical consistency, functional adequacy) using a judge LLM from a different provider than the generator. The article uses the single-candidate mode only (GPT-4o, temperature 0). The pipeline also has a pairwise mode, which runs each pair twice with the candidates swapped; its results in `eval_judge_results/gpt-4o/pairwise/` are not used in the article (see `eval_judge_results/README.md`).
 
 ```bash
 # Run the whole pipeline
@@ -248,24 +264,21 @@ Outputs land in `eval_judge_results/`.
 
 ### 5. User-based evaluation analysis
 
-The questionnaires shown to experts, students and pattern authors were hosted on the companion ODP evaluation platform (<https://github.com/ebrahimnorouzi/odp-platform>). The platform exports one CSV file per evaluator pool; these exports are committed in `odp-platform-results/`:
+The questionnaires shown to experts, students and ODP authors were hosted on the companion ODP evaluation platform (<https://github.com/ebrahimnorouzi/odp-platform>). The platform exports one CSV file per evaluator pool; these exports are committed in `odp-platform-results/`, except those of the ODP authors:
 
 | File | Pool |
 | --- | --- |
-| `expert-evaluation-responses.csv` | external experts |
-| `us-responses.csv` | the two paper authors who evaluated all patterns with the expert form |
+| `expert-evaluation-responses.csv` | the 19 external experts (the primary pool of the article) |
+| `us-responses.csv` | two co-authors who rated the generated ODPs of all items with the expert form (used only in the sensitivity analysis) |
 | `students-responses.csv` | students |
-| `author_<scenario>-responses.csv` | pattern authors (their own pattern plus one extra pattern) |
+
+The ODP authors' files (their own ODP plus one further item) are not released, because the ODP an author rated identifies them.
 
 Evaluators are identified only by a pseudonymous platform token (`evaluator_token`, `session_id`); the files contain no names or e-mail addresses. Free-text answers are kept verbatim.
 
-To regenerate every user-evaluation statistic reported in the paper:
+The article's user-based results (Tables 8–10 and 12) take the 19 external experts (`expert-evaluation-responses.csv`) as the primary pool; `us-responses.csv` enters only a sensitivity analysis.
 
-```bash
-bash odp-platform-results/run.sh
-```
-
-This runs `analyze_user_eval.py` (Likert summaries, paired Wilcoxon signed-rank tests with rank-biserial effect sizes, Krippendorff's α, per-pattern means, adoption and time saved), `analyze_author_eval.py`, `analyze_students_eval.py` and `theme_analysis.py` (regex-based tagging of recurring issues in free-text fields). The LaTeX tables are written to `odp-platform-results/latex/` (set `ODPGEN_LATEX_DIR` to write into a paper checkout instead) and are identical to the ones in the paper.
+`bash odp-platform-results/run.sh` runs the platform-side analysis: `analyze_user_eval.py` (Likert summaries, paired Wilcoxon signed-rank tests with rank-biserial effect sizes, Krippendorff's α, per-item means, adoption and time saved), `analyze_author_eval.py`, `analyze_students_eval.py` and `theme_analysis.py` (regex-based tagging of recurring issues in free-text fields). `analyze_user_eval.py` pools the external experts with the co-authors' ratings (and, where the files are present, the ODP authors' extra ratings), as an earlier version of the manuscript did, so its tables are not those of the article. Without the ODP authors' files, `analyze_author_eval.py` only prints a notice. The LaTeX tables are written to `odp-platform-results/latex/` (set `ODPGEN_LATEX_DIR` to write elsewhere).
 
 ---
 
@@ -279,12 +292,12 @@ The online platform that collected the user evaluations is released separately a
 
 - `data/scenarios/pattern_scenarios.json` is the primary input: 14 scenarios derived from 10 peer-reviewed ODP papers (WOP 2023–2025 and the Cultural Heritage Survey ODP, SemDH 2026, CEUR-WS Vol-4212), each with its competency questions and reference ontology URL. It is the single source of truth for the CQs used in scoring.
 - Generated outputs (`outputs/`) and automatic-evaluation results (`eval/`, `eval_results/`, `eval_local*/`, `results/`) are committed so reviewers can inspect the experimental artefacts without re-running every model.
-- The pseudonymised user-evaluation exports are committed in `odp-platform-results/` (see above).
+- The pseudonymised user-evaluation exports of the external experts, the two co-authors and the students are committed in `odp-platform-results/` (see above); those of the ODP authors are not.
 - `audit_report.json`, `recovery_report.json`, `truncated_cells.txt` and `remaining_cells.txt` record the audit of truncated generations and the recovery pass (`scripts/audit_artifacts.py`, `scripts/recover_outputs.py`).
 
 ---
 
-## Dataset extension: WOP 2026 (held out, automatic evaluation only)
+## The WOP 2026 dataset (structural and LLM-as-a-judge evaluation)
 
 The 14 papers of the [WOP 2026 workshop](https://odpa.github.io/workshop-on-ontology-design-and-patterns/2026/) (ISWC 2026, Bari) were screened with the same inclusion criteria as the original dataset: the paper proposes or discusses an ODP; the pattern is publicly available; and the paper reports both user stories (or an equivalent use-case narrative) and CQs. All 14 are listed in `data/odp.csv`.
 
@@ -311,7 +324,7 @@ Notes on the extraction:
 
 All 8 reference ontologies download and parse with `scripts/download_ground_truth.py`.
 
-These items keep the leakage control of the study: they were published after the training cutoffs of all four open models. The paper reports them as a held-out extension (Section 7, Tables 9–10): structural screening and the LLM judge only, since the superfluous-element annotation and the user evaluation were not repeated. To generate them:
+These items keep the leakage control of the study: they were published after the training cutoffs of all four open models. The article reports them as its second dataset, next to the core dataset (Tables 4, 6, 7 and 11), with the structural and LLM-as-a-judge evaluations only: the superfluous-element annotation and the user-based evaluation were not repeated. To generate them:
 
 ```bash
 mkdir -p logs
@@ -319,7 +332,7 @@ GROUP=open nohup bash scripts/run_wop2026.sh > logs/wop2026_open.log 2>&1 &   # 
 GROUP=api  nohup bash scripts/run_wop2026.sh > logs/wop2026_api.log  2>&1 &   # GPT-5.4, Gemini
 ```
 
-`scripts/run_wop2026.sh` downloads the reference ontologies, checks for a CUDA-enabled PyTorch and `bitsandbytes` before it loads any open model, and writes to `outputs_wop2026/`. It uses the paper's settings by default (1024-token cap; both Llama models in 4-bit); set `TOK=4096` to raise the cap. APLO (94 CQs), WISDOM (41) and HACID (37) are larger than any item in the paper, so expect truncation at that cap. The committed `outputs_wop2026/` was generated with `TOK=4096` (the generator raises Gemini to 8192); 70 of the 240 outputs are still flagged as truncated (39 with a cap hit reported by the model, the rest by an unclosed code block or an incomplete final statement).
+`scripts/run_wop2026.sh` downloads the reference ontologies, checks for a CUDA-enabled PyTorch and `bitsandbytes` before it loads any open model, and writes to `outputs_wop2026/`. By default it uses the settings of the core dataset (1,024-token cap; both Llama models in 4-bit); the article's WOP 2026 experiment used `TOK=4096` (Table 3). APLO (94 CQs), WISDOM (41) and HACID (37) are larger than any item in the paper, so expect truncation at that cap. The committed `outputs_wop2026/` was generated with `TOK=4096` (the generator raises Gemini to 8192); 70 of the 240 outputs are still flagged as truncated (39 with a cap hit reported by the model, the rest by an unclosed code block or an incomplete final statement).
 
 **Structural screening.** `batch_evaluate.py` reads CQs only from `data/scenarios/pattern_scenarios.json`, but the structural screening needs none, so run it with `--no-cq`:
 
@@ -345,7 +358,7 @@ The LLM judge takes the scenario file as an argument, so it runs on the extensio
 nohup bash scripts/run_wop2026_judge.sh > logs/wop2026_judge.log 2>&1 &
 ```
 
-It uses the paper's judge settings: GPT-4o at temperature 0, single-candidate mode, GPT-5.4 skipped as same-family, BLOOMZ excluded. It needs `OPENAI_API_KEY` in `.env` and `pip install -r requirements_judge.txt`. Results go to `eval_judge_results_wop2026/gpt-4o/`, with the report in `aggregated/judge_report.md`. Each judged ODP is cached together with the SHA-256 of its `ontology.ttl`, so the script can be started while generation is still running. Re-running it judges only new outputs or outputs whose file changed. The judge reads `ontology.ttl` without the `# ODPGEN-TRUNCATED` banner that the generator prepends to truncated outputs: the banner tells the reader not to score the file, the judge followed it, and the paper's outputs carry no banner.
+It uses the paper's judge settings: GPT-4o at temperature 0, single-candidate mode, GPT-5.4 skipped as same-family, BLOOMZ excluded. It needs `OPENAI_API_KEY` in `.env` and `pip install -r requirements_judge.txt`. Results go to `eval_judge_results_wop2026/gpt-4o/`, with the report in `aggregated/judge_report.md`. Each judged ODP is cached together with the SHA-256 of its `ontology.ttl`, so the script can be started while generation is still running. Re-running it judges only new outputs or outputs whose file changed. The judge reads `ontology.ttl` without the `# ODPGEN-TRUNCATED` banner that the generator prepends to truncated outputs: the banner tells the reader not to score the file, and the judge followed it. The core-dataset outputs that the judge read carry no banner.
 
 ---
 
@@ -368,4 +381,4 @@ The source code is released under the MIT licence (`LICENSE`). The data produced
 
 Citation metadata for this repository is in `CITATION.cff` (GitHub shows a "Cite this repository" button). Please also cite the accompanying article:
 
-> A. S. Lippolis, E. Norouzi, A. G. Nuzzolese, H. Sack, A. Gangemi. *Generating Ontology Design Patterns with LLMs: An Empirical Evaluation on Recently Published Patterns.* Manuscript, 2026.
+> A. S. Lippolis, E. Norouzi, A. G. Nuzzolese, H. Sack, A. Gangemi. *Generating Ontology Design Patterns with LLMs: An Empirical Evaluation on Recently Published Patterns.* Submitted to Transactions on Graph Data and Knowledge (TGDK), 2026.

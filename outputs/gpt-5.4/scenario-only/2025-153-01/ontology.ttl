@@ -1,3 +1,7 @@
+# ODPGEN-RECOVERED-FROM-TRUNCATED-RESPONSE
+# The model's reply was truncated by the generation token budget.
+# Recovered from raw_response.txt; the trailing axiom(s) are missing.
+# Do NOT count this artefact as a complete generation.
 @prefix owl:  <http://www.w3.org/2002/07/owl#> .
 @prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -6,32 +10,32 @@
 
 :Ontology a owl:Ontology ;
   rdfs:label "Temporal Indirection via Persistent Identifier ODP" ;
-  rdfs:comment "An ontology design pattern for modeling stable identifiers that resolve over time to changing underlying entities, while exposing time-varying attributes through the persistent identifier." .
+  rdfs:comment "An ontology design pattern for modeling a persistent identifier that remains stable over time while resolving to different time-specific referents, and for exposing attributes of the currently resolved referent through that invariant identifier." .
 
 :PersistentIdentifier a owl:Class ;
   rdfs:label "Persistent Identifier" ;
-  rdfs:comment "A stable identifier that remains invariant while resolving over time to different underlying referents." .
+  rdfs:comment "A stable identifier that persists across time while referring, at different times, to different underlying referents." .
 
-:ResolvableEntity a owl:Class ;
-  rdfs:label "Resolvable Entity" ;
-  rdfs:comment "An entity that can be the current referent of a persistent identifier at some time." .
+:TemporalReferent a owl:Class ;
+  rdfs:label "Temporal Referent" ;
+  rdfs:comment "An entity that can be the time-specific referent of a persistent identifier." .
 
-:ResolutionAssignment a owl:Class ;
-  rdfs:label "Resolution Assignment" ;
-  rdfs:comment "A temporal assignment that records which resolvable entity a persistent identifier refers to during a given time interval." .
+:ResolutionInterval a owl:Class ;
+  rdfs:label "Resolution Interval" ;
+  rdfs:comment "A time interval during which a persistent identifier resolves to a particular temporal referent." .
 
 :MarketAttribute a owl:Class ;
   rdfs:label "Market Attribute" ;
-  rdfs:comment "A real-time or reported attribute value exposed through a persistent identifier and bound to the currently resolved entity." .
+  rdfs:comment "A real-time market attribute associated with the currently resolved contract instance and exposed through a persistent identifier." .
 
 :LastTradePrice a owl:Class ;
   rdfs:label "Last Trade Price" ;
-  rdfs:comment "A market attribute representing the latest traded price." ;
+  rdfs:comment "A market attribute representing the last traded price." ;
   rdfs:subClassOf :MarketAttribute .
 
 :TradingVolume a owl:Class ;
   rdfs:label "Trading Volume" ;
-  rdfs:comment "A market attribute representing traded volume." ;
+  rdfs:comment "A market attribute representing trading volume." ;
   rdfs:subClassOf :MarketAttribute .
 
 :SettlementValue a owl:Class ;
@@ -39,67 +43,52 @@
   rdfs:comment "A market attribute representing a settlement value." ;
   rdfs:subClassOf :MarketAttribute .
 
-:PersistentIdentifier owl:disjointWith :ResolvableEntity, :ResolutionAssignment, :MarketAttribute .
-:ResolvableEntity owl:disjointWith :ResolutionAssignment, :MarketAttribute .
-:ResolutionAssignment owl:disjointWith :MarketAttribute .
-
-:hasResolutionAssignment a owl:ObjectProperty ;
-  rdfs:label "has resolution assignment" ;
-  rdfs:comment "Relates a persistent identifier to a temporal assignment specifying one of its referents." ;
+:hasResolutionInterval a owl:ObjectProperty ;
+  rdfs:label "has resolution interval" ;
+  rdfs:comment "Relates a persistent identifier to an interval during which it resolves to a particular referent." ;
   rdfs:domain :PersistentIdentifier ;
-  rdfs:range :ResolutionAssignment .
+  rdfs:range :ResolutionInterval .
 
 :forIdentifier a owl:ObjectProperty ;
   rdfs:label "for identifier" ;
-  rdfs:comment "Relates a resolution assignment to the persistent identifier whose referent it specifies." ;
-  rdfs:domain :ResolutionAssignment ;
+  rdfs:comment "Relates a resolution interval to the persistent identifier whose resolution it specifies." ;
+  rdfs:domain :ResolutionInterval ;
   rdfs:range :PersistentIdentifier ;
-  owl:inverseOf :hasResolutionAssignment .
+  owl:inverseOf :hasResolutionInterval .
 
 :resolvesTo a owl:ObjectProperty ;
   rdfs:label "resolves to" ;
-  rdfs:comment "Relates a resolution assignment to the resolvable entity that is the referent during the assignment interval." ;
-  rdfs:domain :ResolutionAssignment ;
-  rdfs:range :ResolvableEntity .
+  rdfs:comment "Relates a resolution interval to the temporal referent that the persistent identifier designates during that interval." ;
+  rdfs:domain :ResolutionInterval ;
+  rdfs:range :TemporalReferent .
 
-:hasCurrentReferent a owl:ObjectProperty ;
-  rdfs:label "has current referent" ;
-  rdfs:comment "Relates a persistent identifier to the entity that it currently resolves to; this is a shortcut relation derivable from a current resolution assignment." ;
-  rdfs:domain :PersistentIdentifier ;
-  rdfs:range :ResolvableEntity .
+:isResolvedByInterval a owl:ObjectProperty ;
+  rdfs:label "is resolved by interval" ;
+  rdfs:comment "Relates a temporal referent to a resolution interval during which it is designated by a persistent identifier." ;
+  rdfs:domain :TemporalReferent ;
+  rdfs:range :ResolutionInterval ;
+  owl:inverseOf :resolvesTo .
 
-:hasExposedAttribute a owl:ObjectProperty ;
-  rdfs:label "has exposed attribute" ;
-  rdfs:comment "Relates a persistent identifier to an attribute value exposed through the invariant identifier." ;
+:exposesAttribute a owl:ObjectProperty ;
+  rdfs:label "exposes attribute" ;
+  rdfs:comment "Relates a persistent identifier to a market attribute exposed through the invariant identifier." ;
   rdfs:domain :PersistentIdentifier ;
   rdfs:range :MarketAttribute .
 
-:boundToReferent a owl:ObjectProperty ;
-  rdfs:label "bound to referent" ;
-  rdfs:comment "Relates a market attribute to the resolvable entity whose current state or reported value the attribute reflects." ;
+:attributeOfReferent a owl:ObjectProperty ;
+  rdfs:label "attribute of referent" ;
+  rdfs:comment "Relates a market attribute to the temporal referent to which the attribute is bound." ;
   rdfs:domain :MarketAttribute ;
-  rdfs:range :ResolvableEntity .
+  rdfs:range :TemporalReferent .
 
-:validFrom a owl:DatatypeProperty ;
-  rdfs:label "valid from" ;
-  rdfs:comment "The start time from which a resolution assignment is valid." ;
-  rdfs:domain :ResolutionAssignment ;
+:intervalStart a owl:DatatypeProperty ;
+  rdfs:label "interval start" ;
+  rdfs:comment "The start of a resolution interval." ;
+  rdfs:domain :ResolutionInterval ;
   rdfs:range xsd:dateTime .
 
-:validUntil a owl:DatatypeProperty ;
-  rdfs:label "valid until" ;
-  rdfs:comment "The end time until which a resolution assignment is valid." ;
-  rdfs:domain :ResolutionAssignment ;
-  rdfs:range xsd:dateTime .
-
-:attributeValue a owl:DatatypeProperty ;
-  rdfs:label "attribute value" ;
-  rdfs:comment "The literal value of a market attribute." ;
-  rdfs:domain :MarketAttribute ;
-  rdfs:range rdfs:Literal .
-
-:observedAt a owl:DatatypeProperty ;
-  rdfs:label "observed at" ;
-  rdfs:comment "The time at which a market attribute value was observed or reported." ;
-  rdfs:domain :MarketAttribute ;
+:intervalEnd a owl:DatatypeProperty ;
+  rdfs:label "interval end" ;
+  rdfs:comment "The end of a resolution interval." ;
+  rdfs:domain :ResolutionInterval ;
   rdfs:range xsd:dateTime .

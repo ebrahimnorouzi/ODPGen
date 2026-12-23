@@ -1,30 +1,38 @@
 #!/usr/bin/env python3
-"""Per-model structural table in the form of the paper's Table 2.
+"""Per-model structural table in the form of the paper's Table 4 (and Table 11).
 
 Reads the per-artefact records written by ``batch_evaluate.py`` (``--in``, walked
-recursively) and prints, per generating model:
+recursively) and prints, per generating model (``--by-config``: per model and
+prompting configuration):
 
     n            artefacts evaluated
-    parse        share that loads as RDF
+    parse        share that loads as a non-empty RDF graph
     consistency  share that loads as RDF and passes OWL-RL screening (n in the denominator)
-    oops         mean OOPS! component over the artefacts OOPS! scanned, where the
-                 component is max(0, 1 - (important + 2 * critical) / 10)
+    oops         mean OOPS! score over the artefacts OOPS! scanned, where the
+                 score is max(0, 1 - (important + 2 * critical) / 10)
     structural   0.5 * consistency + 0.5 * oops
+    n_truncated  artefacts whose record carries truncated: true (the generation
+                 flag; not the "Cut" column of Table 4, which counts the
+                 cut-off signals of scripts/run_generation.py in the raw
+                 responses)
 
-This OOPS! component and the scanned-only mean are what the paper's Table 2
-reports: applied to ``eval_results/odp_eval`` with ``--count-empty-as-parsed``
-they reproduce its consistency, OOPS! and structural columns for Gemini, both
-Llama models, Mistral and BLOOMZ (GPT-5.4 was regenerated after those records
-were written). ``scripts/aggregate_eval.py`` writes the different component
-1 / (1 + important + 2 * critical) averaged over all artefacts.
+An artefact that parses to an empty graph counts as unparseable: OWL-RL and
+OOPS! find nothing wrong with an empty file, and counting it as parsed would
+rank a model that writes nothing at the top. This is the rule of the paper.
+Applied to ``eval_results/odp_eval`` (core dataset) and
+``eval_results_wop2026/odp_eval`` (WOP 2026 dataset) the default reproduces the
+Parse, OOPS! and Struct. columns of Table 4 and every cell of Table 11; the
+paper rounds exact halves up (0.9125 -> 0.913), while round() on the binary
+float gives 0.912 (six WOP 2026 cells of Table 11).
+``--count-empty-as-parsed`` restores the earlier convention, under which
+BLOOMZ-7B1 parses 7.1% of its core outputs. ``scripts/aggregate_eval.py``
+writes the different score 1 / (1 + important + 2 * critical) averaged over
+all artefacts, which the paper does not use.
 
-By default an artefact that parses to an empty graph counts as unparseable:
-OWL-RL and OOPS! find nothing wrong with an empty file, and counting it as
-parsed would rank a model that writes nothing at the top. The flag
-``--count-empty-as-parsed`` restores the convention the published table used.
-
-    python3 scripts/structural_table.py --in eval_results_wop2026/odp_eval
-    python3 scripts/structural_table.py --in eval_results/odp_eval --count-empty-as-parsed
+    python3 scripts/structural_table.py --in eval_results/odp_eval --csv eval/structural_core_by_model.csv
+    python3 scripts/structural_table.py --in eval_results/odp_eval --by-config --csv eval/structural_core_by_config.csv
+    python3 scripts/structural_table.py --in eval_results_wop2026/odp_eval --csv eval_wop2026/structural_by_model.csv
+    python3 scripts/structural_table.py --in eval_results_wop2026/odp_eval --by-config --csv eval_wop2026/structural_by_config.csv
 """
 from __future__ import annotations
 
@@ -99,7 +107,7 @@ def main() -> None:
                     help="directory of batch_evaluate.py records")
     ap.add_argument("--by-config", action="store_true", help="one row per (model, config)")
     ap.add_argument("--count-empty-as-parsed", action="store_true",
-                    help="count empty graphs as parsed (the published Table 2 convention)")
+                    help="count empty graphs as parsed (an earlier convention; not used in the paper)")
     ap.add_argument("--csv", type=Path, default=None, help="also write the table to this CSV")
     args = ap.parse_args()
 

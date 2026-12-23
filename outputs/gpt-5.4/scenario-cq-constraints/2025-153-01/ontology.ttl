@@ -1,3 +1,7 @@
+# ODPGEN-RECOVERED-FROM-TRUNCATED-RESPONSE
+# The model's reply was truncated by the generation token budget.
+# Recovered from raw_response.txt; the trailing axiom(s) are missing.
+# Do NOT count this artefact as a complete generation.
 @prefix owl:  <http://www.w3.org/2002/07/owl#> .
 @prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -6,11 +10,11 @@
 
 :Ontology a owl:Ontology ;
   rdfs:label "Temporal Indirection for Persistent Identifiers ODP" ;
-  rdfs:comment "A minimal ontology design pattern for modeling persistent identifiers that stably denote changing referents over time, including temporal bindings, transitions, observations, and triggering rules." .
+  rdfs:comment "A minimal ontology design pattern for modeling persistent identifiers that stably denote changing referents over time, including temporal bindings, transitions, observations, and transition-triggering rules." .
 
 :PersistentIdentifier a owl:Class ;
   rdfs:label "Persistent Identifier" ;
-  rdfs:comment "A stable identifier that persists while its referenced entity may change over time." .
+  rdfs:comment "A stable identifier that persistently serves as a referent handle while resolving to different entities over time." .
 
 :Referent a owl:Class ;
   rdfs:label "Referent" ;
@@ -18,25 +22,31 @@
 
 :TemporalBinding a owl:Class ;
   rdfs:label "Temporal Binding" ;
-  rdfs:comment "A time-bounded association between a persistent identifier and a referent." .
+  rdfs:comment "A time-bounded association in which a persistent identifier references a particular referent for a specified interval." .
 
-:Transition a owl:Class ;
-  rdfs:label "Transition" ;
-  rdfs:comment "A change event in which a persistent identifier stops referencing one referent and starts referencing another." .
+:ReferentTransition a owl:Class ;
+  rdfs:label "Referent Transition" ;
+  rdfs:comment "An event-like change from one temporal binding or referent association to another for the same persistent identifier." .
 
 :Observation a owl:Class ;
   rdfs:label "Observation" ;
-  rdfs:comment "A recorded attribute or value associated with a specific referent and usable for reconstructing context at a time point." .
+  rdfs:comment "A recorded attribute, value, or measurement associated with a specific referent and usable for reconstructing context at a time point." .
 
 :TransitionRule a owl:Class ;
   rdfs:label "Transition Rule" ;
-  rdfs:comment "A rule or condition that triggers or explains a transition between referents." .
+  rdfs:comment "A rule or criterion that triggers or explains a referent transition." .
 
-:identifiesThroughBinding a owl:ObjectProperty ;
-  rdfs:label "identifies through binding" ;
-  rdfs:comment "Relates a persistent identifier to one of its temporal bindings." ;
+:hasBinding a owl:ObjectProperty ;
+  rdfs:label "has binding" ;
+  rdfs:comment "Relates a persistent identifier to a temporal binding that specifies one of its time-scoped referent associations." ;
   rdfs:domain :PersistentIdentifier ;
   rdfs:range :TemporalBinding .
+
+:bindsIdentifier a owl:ObjectProperty ;
+  rdfs:label "binds identifier" ;
+  rdfs:comment "Relates a temporal binding to the persistent identifier whose referent association it specifies." ;
+  rdfs:domain :TemporalBinding ;
+  rdfs:range :PersistentIdentifier .
 
 :bindsReferent a owl:ObjectProperty ;
   rdfs:label "binds referent" ;
@@ -44,74 +54,38 @@
   rdfs:domain :TemporalBinding ;
   rdfs:range :Referent .
 
+:hasObservation a owl:ObjectProperty ;
+  rdfs:label "has observation" ;
+  rdfs:comment "Relates a referent to an observation associated with that referent." ;
+  rdfs:domain :Referent ;
+  rdfs:range :Observation .
+
+:appliesToReferent a owl:ObjectProperty ;
+  rdfs:label "applies to referent" ;
+  rdfs:comment "Relates an observation to the referent with which it is associated." ;
+  rdfs:domain :Observation ;
+  rdfs:range :Referent .
+
 :hasTransition a owl:ObjectProperty ;
   rdfs:label "has transition" ;
-  rdfs:comment "Relates a persistent identifier to a transition in its sequence of referents." ;
+  rdfs:comment "Relates a persistent identifier to a referent transition in its sequence of changing referents." ;
   rdfs:domain :PersistentIdentifier ;
-  rdfs:range :Transition .
+  rdfs:range :ReferentTransition .
 
 :fromBinding a owl:ObjectProperty ;
   rdfs:label "from binding" ;
-  rdfs:comment "Relates a transition to the temporal binding that ends." ;
-  rdfs:domain :Transition ;
+  rdfs:comment "Relates a referent transition to the temporal binding that ended." ;
+  rdfs:domain :ReferentTransition ;
   rdfs:range :TemporalBinding .
 
 :toBinding a owl:ObjectProperty ;
   rdfs:label "to binding" ;
-  rdfs:comment "Relates a transition to the temporal binding that begins." ;
-  rdfs:domain :Transition ;
+  rdfs:comment "Relates a referent transition to the temporal binding that began." ;
+  rdfs:domain :ReferentTransition ;
   rdfs:range :TemporalBinding .
 
 :triggeredByRule a owl:ObjectProperty ;
   rdfs:label "triggered by rule" ;
-  rdfs:comment "Relates a transition to the rule that triggered or justified it." ;
-  rdfs:domain :Transition ;
+  rdfs:comment "Relates a referent transition to a rule that triggered or justified the transition." ;
+  rdfs:domain :ReferentTransition ;
   rdfs:range :TransitionRule .
-
-:hasObservation a owl:ObjectProperty ;
-  rdfs:label "has observation" ;
-  rdfs:comment "Relates a referent to an observation associated with it." ;
-  rdfs:domain :Referent ;
-  rdfs:range :Observation .
-
-:nextBinding a owl:ObjectProperty ;
-  rdfs:label "next binding" ;
-  rdfs:comment "Relates a temporal binding to the subsequent temporal binding in the sequence for the same persistent identifier." ;
-  rdfs:domain :TemporalBinding ;
-  rdfs:range :TemporalBinding .
-
-:bindingStart a owl:DatatypeProperty ;
-  rdfs:label "binding start" ;
-  rdfs:comment "The timestamp at which a temporal binding starts." ;
-  rdfs:domain :TemporalBinding ;
-  rdfs:range xsd:dateTime .
-
-:bindingEnd a owl:DatatypeProperty ;
-  rdfs:label "binding end" ;
-  rdfs:comment "The timestamp at which a temporal binding ends." ;
-  rdfs:domain :TemporalBinding ;
-  rdfs:range xsd:dateTime .
-
-:transitionTime a owl:DatatypeProperty ;
-  rdfs:label "transition time" ;
-  rdfs:comment "The timestamp at which a referent transition occurs." ;
-  rdfs:domain :Transition ;
-  rdfs:range xsd:dateTime .
-
-:observationTime a owl:DatatypeProperty ;
-  rdfs:label "observation time" ;
-  rdfs:comment "The timestamp at which an observation is recorded or valid." ;
-  rdfs:domain :Observation ;
-  rdfs:range xsd:dateTime .
-
-:observationValue a owl:DatatypeProperty ;
-  rdfs:label "observation value" ;
-  rdfs:comment "The literal value recorded by an observation." ;
-  rdfs:domain :Observation ;
-  rdfs:range rdfs:Literal .
-
-:ruleDescription a owl:DatatypeProperty ;
-  rdfs:label "rule description" ;
-  rdfs:comment "A textual description of the rule or condition that triggers a transition." ;
-  rdfs:domain :TransitionRule ;
-  rdfs:range xsd:string .
