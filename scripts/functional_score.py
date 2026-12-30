@@ -27,16 +27,21 @@ annotations, so that --compare still checks the committed files. Pass
 --no-unparseable-rule to reproduce the committed ranking, which predates the rule.
 
 The cq_pass_rate column of the detail CSV is an offline SPARQL check, not the CQ
-verification rate of the paper. The paper's rate is the share of CQs that
-GPT-4o-mini labelled Yes; --paper uses those four rates (the labels behind them
-are not in the repository) and prints Table 5 of the paper.
+verification rate of the paper. The paper's rate comes from the per-CQ Yes/No
+verdicts of GPT-4o-mini in eval/cq_verification/cq_alt_results.json (written by
+scripts/cq_alt_eval.py, ALT-B). --paper computes it from those verdicts: the rate
+of an output is its share of CQs answered Yes, and the rate of a model and
+configuration is the unweighted mean over the outputs that have verdicts
+(unparseable outputs were not judged, so they are not in the mean). It then
+prints Table 5. The table also counts how many of the judged CQs are scenario
+CQs (data/scenarios/pattern_scenarios.json) and warns when some are not.
 
 Usage:
     python3 scripts/functional_score.py --paper              # Table 5 of the paper
     python3 scripts/functional_score.py --paper --paper-csv eval/functional_scores_paper.csv
     python3 scripts/functional_score.py --compare --no-unparseable-rule   # check the committed CSVs
     python3 scripts/functional_score.py --out eval           # rewrite them
-    python3 scripts/functional_score.py --cq-rate llama70b=0.916 --cq-rate gemini=0.935 ...
+    python3 scripts/functional_score.py --cq-rate llama70b=0.9 --cq-rate gemini=0.9 ...
         # model-level score with an externally measured CQ verification rate
         # (e.g. the Yes/No labels of the LLM-based CQ verification)
 """
@@ -53,6 +58,8 @@ REPO = Path(__file__).resolve().parent.parent
 DETAIL = "functional_eval_detail.csv"
 RANKING = "functional_eval_ranking.csv"
 RECORDS = REPO / "eval_results" / "odp_eval"
+CQ_VERDICTS = REPO / "eval" / "cq_verification" / "cq_alt_results.json"
+SCENARIOS = REPO / "data" / "scenarios" / "pattern_scenarios.json"
 W_UNSUPPORTED, W_SCENARIO_JUSTIFIED, SCALE = 1.0, 0.3, 0.5
 
 # Short names of the detail CSV -> directory names of the structural records.
@@ -62,8 +69,6 @@ CONFIG_DIRS = {"scenario cq reasoning": "scenario-cq-reasoning", "scenario cq co
                "scenario cq": "scenario-cq", "cq": "cq-only"}
 # The detail CSV calls the Cultural Heritage Survey item 2025-155-01; its outputs are 2026-155-01.
 ID_ALIASES = {"2025-155-01": "2026-155-01"}
-# CQ verification rates of the paper (share of CQs labelled Yes by GPT-4o-mini, Table 5).
-PAPER_CQ_RATES = {"gemini": 0.935, "gpt": 0.738, "llama8b": 0.750, "llama70b": 0.916}
 
 
 def parsed(model: str, config: str, id_: str, records: Path = RECORDS) -> bool:
@@ -75,6 +80,45 @@ def parsed(model: str, config: str, id_: str, records: Path = RECORDS) -> bool:
     rec = json.loads(p.read_text(encoding="utf-8"))
     om = rec.get("ontometrics") or {}
     return not ("error" in rec or not om or "error" in om) and (om.get("triples_count") or 0) > 0
+
+
+def _norm(q: str) -> str:
+    # The CQ extraction of batch_evaluate.py appends "?" to CQs that lack one.
+    return " ".join(q.split()).casefold().rstrip("?.! ")
+
+
+def cq_verification_rates(path: Path = CQ_VERDICTS, records: Path | None = RECORDS,
+                          scenarios: Path = SCENARIOS) -> dict[tuple[str, str], dict]:
+    """CQ verification rate per (model, config) from the per-CQ GPT-4o-mini verdicts.
+
+    A CQ passes if GPT-4o-mini answered Yes. The rate of an output is its share of
+    Yes; the rate of a model and configuration is the unweighted mean over the
+    outputs that have verdicts. With records, also counts how many of the judged
+    CQs (the `cqs` field of the structural record, in verdict order) are CQs of
+    the scenario; n_scenario_cqs is None without records.
+    """
+    gold = {s["scenario_id"]: {_norm(q) for q in s.get("cq_list", [])}
+            for s in json.loads(scenarios.read_text(encoding="utf-8"))}
+    items = defaultdict(list)
+    for e in json.loads(path.read_text(encoding="utf-8")):
+        verdicts = e["details"]["yesno"]
+        if verdicts:
+            items[(e["model"], e["config"])].append((e["odp_id"], verdicts))
+    rates = {}
+    for (model, config), outs in items.items():
+        n_yes = n_cqs = 0
+        n_scen = 0 if records is not None else None
+        shares = []
+        for odp_id, verdicts in outs:
+            yes = sum(v["status"] == "pass" for v in verdicts)
+            n_yes, n_cqs = n_yes + yes, n_cqs + len(verdicts)
+            shares.append(yes / len(verdicts))
+            if records is not None:
+                cqs = json.loads((records / model / config / f"{odp_id}.json").read_text(encoding="utf-8"))["cqs"]
+                n_scen += sum(_norm(q) in gold.get(odp_id, set()) for q in cqs[:len(verdicts)])
+        rates[(model, config)] = {"rate": sum(shares) / len(shares), "n_items": len(outs),
+                                  "n_cqs": n_cqs, "n_yes": n_yes, "n_scenario_cqs": n_scen}
+    return rates
 
 
 def score(numb: float, numbnoscen: float, cq_rate: float) -> tuple[float, float, float]:
@@ -125,19 +169,24 @@ def recompute(rows: list[dict], unparseable_rule: bool = True,
     return detail, ranking
 
 
-def paper_table(ranking: list[dict]) -> list[dict]:
+def paper_table(ranking: list[dict], rates: dict[tuple[str, str], dict]) -> list[dict]:
     """Table 5 of the paper: mean manual score (unparseable outputs = 0) combined
-    with the CQ verification rate of the LLM-based CQ verification."""
+    with the CQ verification rate computed from the GPT-4o-mini verdicts."""
     rows = []
     for r in ranking:
-        rate = PAPER_CQ_RATES[r["model"]]
-        rows.append({"model": MODEL_DIRS[r["model"]], "config": CONFIG_DIRS[r["config"]],
+        key = (MODEL_DIRS[r["model"]], CONFIG_DIRS[r["config"]])
+        if key not in rates:
+            raise KeyError(f"no CQ verification verdicts for {key[0]} / {key[1]}")
+        cq = rates[key]
+        rows.append({"model": key[0], "config": key[1],
                      "n_items": r["n_items"], "n_unparseable": r["n_unparseable"],
                      "superfluous_total": round(r["avg_numb"] * r["n_items"]),
                      "unsupported_total": round(r["avg_numbnoscen"] * r["n_items"]),
                      "mean_manual_score": r["avg_manual_score"],
-                     "cq_verification_rate": rate,
-                     "functional_score": round(0.5 * r["avg_manual_score"] + 0.5 * rate, 3)})
+                     "cq_items": cq["n_items"], "cqs_judged": cq["n_cqs"], "cqs_yes": cq["n_yes"],
+                     "cqs_from_scenario": cq["n_scenario_cqs"],
+                     "cq_verification_rate": round(cq["rate"], 4),
+                     "functional_score": round(0.5 * r["avg_manual_score"] + 0.5 * cq["rate"], 3)})
     rows.sort(key=lambda r: r["functional_score"], reverse=True)
     return rows
 
@@ -177,7 +226,9 @@ def main() -> int:
     p.add_argument("--no-unparseable-rule", action="store_true",
                    help="keep the annotation-based manual score of unparseable outputs (reproduces the committed ranking)")
     p.add_argument("--paper", action="store_true",
-                   help="print Table 5 of the paper (unparseable outputs = 0, CQ verification rates of the paper)")
+                   help="print Table 5 of the paper (unparseable outputs = 0, CQ verification rates from the verdicts)")
+    p.add_argument("--cq-verdicts", type=Path, default=CQ_VERDICTS,
+                   help="per-CQ GPT-4o-mini verdicts (default: %(default)s)")
     p.add_argument("--paper-csv", type=Path, help="with --paper, also write Table 5 to this CSV")
     a = p.parse_args()
 
@@ -187,12 +238,16 @@ def main() -> int:
     detail, ranking = recompute(load(a.detail), unparseable_rule=rule, records=a.records)
     status = 0
     if a.paper:
-        table = paper_table(ranking)
+        table = paper_table(ranking, cq_verification_rates(a.cq_verdicts, a.records))
         for r in table:
             print(f"{r['model']:34s} {r['config']:24s} parsed {r['n_items'] - r['n_unparseable']:2d}/{r['n_items']}"
                   f"  superfluous {r['superfluous_total']:3d} (unsupported {r['unsupported_total']:3d})"
-                  f"  manual {r['mean_manual_score']:.4f}  CQ verif. {r['cq_verification_rate']:.3f}"
+                  f"  manual {r['mean_manual_score']:.4f}  CQ verif. {r['cq_verification_rate']:.4f}"
+                  f" ({r['cqs_yes']}/{r['cqs_judged']} Yes, {r['cq_items']} outputs)"
                   f"  functional {r['functional_score']:.3f}")
+            if r["cqs_from_scenario"] is not None and r["cqs_from_scenario"] < r["cqs_judged"]:
+                print(f"  warning: {r['cqs_judged'] - r['cqs_from_scenario']} of {r['cqs_judged']} judged CQs"
+                      " are not CQs of the scenario", file=sys.stderr)
         if a.paper_csv:
             write(a.paper_csv, table)
             print(f"wrote {a.paper_csv}")
